@@ -9,6 +9,17 @@ Spring ↔ Python 워커 사이 비동기 작업. JSON 필드는 **snake_case**�
 - **Spring은 DB 저장이 끝난 뒤 발행합니다** (Outbox). 발행에 실패하면 스케줄러가 다시 보냅니다.
 - 처리할 수 없는 메시지는 `*.dlq` / dead 큐로 보냅니다.
 
+### Spring 발행·소비 방식 `구현`
+
+pp-core `global/outbox`, `global/inbox`에 공통으로 구현되어 있습니다. 새 메시지(리허설 분석 등)도 같은 방식을 씁니다.
+
+- **발행**: 업무 데이터와 같은 트랜잭션에 `outbox_events`를 저장합니다(`OutboxAppender`, 트랜잭션 밖에서 호출하면 실패). relay가 커밋 뒤 발행합니다.
+  - persistent, `content_type: application/json`, AMQP `message-id` = `event_id`, mandatory
+  - publisher confirm(ack)을 받고 queue까지 라우팅돼야 발행 완료로 봅니다. 실패하면 1초부터 두 배씩, 최대 5분 간격으로 다시 보냅니다
+  - 다시 보낼 때 `event_id`와 내용은 그대로입니다. 같은 메시지가 두 번 갈 수 있습니다(at-least-once)
+  - 받을 queue가 없으면 발행되지 않은 것으로 보고 계속 재시도합니다
+- **소비**: 수동 ACK. 처리한 이벤트 기록(`processed_messages`)과 결과 반영을 한 트랜잭션으로 커밋한 뒤 ACK합니다.
+
 ---
 
 ## 1. 리허설 분석 `초안`
@@ -144,9 +155,12 @@ Spring ↔ Python 워커 사이 비동기 작업. JSON 필드는 **snake_case**�
 | 항목 | 이름 |
 |---|---|
 | Exchange | `pp.ocr` (durable topic) |
-| 요청 routing key / queue | `ocr.requested.v1` / `pp.ocr.requests.v1` |
+| 요청 routing key / queue | `ocr.requested.v1` / `pp.ocr.requests.v1` (pp-ocr만 선언) |
 | 결과 routing key / queue | `ocr.result.v1` / `pp.core.ocr.results.v1` (Spring 소유) |
 | 격리 routing key / queue | `ocr.dead.v1` / `pp.ocr.dead.v1` |
+
+- exchange, 결과 queue, 격리 queue는 Spring과 pp-ocr이 같은 인자(durable, `x-queue-type: quorum`)로 선언합니다. 인자가 다르면 나중에 뜬 쪽의 선언이 실패합니다.
+- 요청 queue는 consumer timeout이 워커 설정에 따라 정해지므로 pp-ocr 워커만 선언합니다. 워커가 한 번도 뜨지 않은 브로커에서는 Spring의 OCR 요청이 발행되지 않고 Outbox에서 대기합니다.
 
 ### 요청 (Spring → OCR 워커)
 
@@ -159,15 +173,24 @@ Spring ↔ Python 워커 사이 비동기 작업. JSON 필드는 **snake_case**�
 | `project_id` | O | |
 | `document_id` | O | |
 | `document_version` | O | 정수 |
-| `document_kind` | O | `PRESENTATION` / `RFP` |
+| `document_kind` | O | `RFP` / `PROPOSAL` / `PRESENTATION` (Spring `DocumentType`과 같은 값) |
 | `source` | O | S3 객체 참조 (키, 버전, SHA-256, 크기) |
 | `media_type` | O | `application/pdf` / pptx MIME |
 | `engine` | | `structure` / `vl` / `hybrid` |
 | `policy_version` | | |
 | `requested_at` | O | |
 
-- 원본 key는 `inputs/{project_id}/{document_id}/v{document_version}/{filename}` 형식이어야 합니다.
+- 원본 key는 `inputs/{project_id}/{document_id}/v{document_version}/{filename}` 형식이어야 합니다. Spring은 `.../source.pdf` 또는 `.../source.pptx`를 씁니다.
 - 같은 `job_id`에 다른 원본을 보내면 충돌로 격리됩니다.
+- `project_id`, `document_id`는 **문자열**입니다(계약 pattern `^[A-Za-z0-9_-]{1,100}$`). 공통 규칙의 "ID는 숫자"와 다른 예외입니다.
+- `source`는 `backend: s3`, `bucket`(Spring·pp-ocr 공용 버킷), `key`, `version_id`(버킷 버전 관리가 꺼져 있으면 `null`), `sha256`, `size_bytes`입니다. 파일 바이트나 서명 URL은 싣지 않습니다.
+
+Spring 생산 `구현` (pp-core `OcrRequester`):
+
+- 업로드 완료(`upload-complete`) 트랜잭션에서 `document_extractions`(`QUEUED`)와 요청 Outbox를 함께 저장합니다.
+- 대상은 RFP·제안서·발표자료 파일입니다. 경쟁사 자료와 글 직접 입력은 요청하지 않습니다.
+- 업로드 완료를 다시 호출해도 새 `job_id`를 만들지 않습니다. 재업로드(새 버전)는 새 문서·새 `job_id`입니다.
+- pp-core 테스트는 이 스키마 파일을 `src/test/resources/contracts/`에 복사해 Spring이 만든 메시지를 검증합니다. 스키마를 바꾸면 그 사본도 같이 바꿉니다.
 
 ### 결과 (OCR 워커 → Spring)
 
@@ -182,4 +205,20 @@ Spring ↔ Python 워커 사이 비동기 작업. JSON 필드는 **snake_case**�
 | `errors` | | 페이지별 오류 |
 | `completed_at` | O | |
 
-> 스키마를 바꿀 때는 `pp-ocr/contracts/`와 이 문서를 같이 고칩니다.
+Spring 소비 `구현` (pp-core `OcrResultListener`, `OcrResultService`):
+
+| 상황 | 처리 |
+|---|---|
+| 반영 성공 | 문서 추출 상태 반영, 페이지 본문 저장 후 ACK |
+| 이미 처리한 `event_id`, 이미 끝난 job | 아무것도 바꾸지 않고 ACK |
+| JSON 아님·v1 결과가 아님·쪽수 불일치 | `pp.ocr.dead.v1`로 격리 후 ACK (헤더 `x-pp-core-rejected: INVALID`) |
+| Spring에 없는 `job_id` | 격리 후 ACK (`UNKNOWN_JOB`). 운영에서 조정 |
+| job은 있지만 project·document·version이 다름 | 격리 후 ACK (`MISMATCH`) |
+| DB·S3 일시 장애 | 5초 쉬고 큐로 되돌림(재시도) |
+
+- manifest와 페이지 JSON은 트랜잭션 밖에서 S3로 읽고, 버킷·크기·SHA-256·job/문서/버전이 맞는지 확인합니다. 맞지 않으면 job을 `FAILED`(`result_unreadable`)로 기록합니다.
+- `partial_failed`는 `PARTIAL_FAILED`로 두고 읽은 페이지만 저장합니다. 성공으로 바꾸지 않습니다.
+- 같은 문서에 더 최신 job이 있으면, 늦게 온 이전 job 결과는 그 job에만 기록하고 문서 본문을 덮지 않습니다.
+- 페이지 본문은 `document_pages`(job별)에, 합친 본문은 `project_documents.text_content`에 저장합니다. 블록·표는 S3 페이지 JSON에 두고 경로만 저장합니다.
+
+> 스키마를 바꿀 때는 `pp-ocr/contracts/`, pp-core `src/test/resources/contracts/`, 이 문서를 같이 고칩니다.

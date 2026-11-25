@@ -62,7 +62,8 @@ git push
 | `구현` | 실제 코드에 반영됨 |
 | `보류` | 채택 여부 미정 |
 
-현재 문서는 전부 `초안`입니다. `pp-core/docs/architecture-communication.md`, `pp-core/docs/erd.dbml`, pp-core 엔티티, `pp-ocr/docs/rabbitmq-contract.md`를 바탕으로 작성했습니다.
+`pp-core/docs/architecture-communication.md`, `pp-core/docs/erd.dbml`, pp-core 엔티티, `pp-ocr/docs/rabbitmq-contract.md`를 바탕으로 작성했습니다.
+자료 업로드·본문 조회(`api/documents.md`), OCR 메시지(`internal/mq.md` 2절), 자료·OCR 결과 경로(`internal/storage.md`)는 `구현`이고, 나머지는 `초안`입니다.
 
 ## 엔드포인트 작성 양식
 

@@ -33,6 +33,8 @@ Spring 기본 Jackson 설정이 camelCase이고, 기존 OCR 메시지 계약은 
 
 > 결정 필요: Refresh Token 사용 여부, 토큰 만료 시간, 비밀번호 로그인인지 소셜 로그인인지 (`User` 엔티티에 아직 비밀번호 필드가 없음)
 
+> 인증이 구현되기 전까지 사용자가 필요한 API(자료 등록)는 임시로 `X-User-Id: {userId}` 헤더를 받습니다. 인증이 생기면 토큰으로 바꿉니다.
+
 ## 4. 권한
 
 프로젝트 안에서의 역할은 `project_members.role`로 정합니다.
@@ -107,6 +109,8 @@ Spring 기본 Jackson 설정이 camelCase이고, 기존 OCR 메시지 계약은 
 1. React → Spring: 업로드할 파일 정보(이름, 타입, 크기)를 보내고 서명 URL(presigned URL)을 받습니다.
 2. React → S3: 받은 URL로 `PUT` 업로드. 헤더 `Content-Type`은 1번에 보낸 값과 같아야 합니다.
 3. React → Spring: 업로드 완료를 알립니다. Spring이 S3에 파일이 있는지 확인합니다.
+
+자료 업로드(`api/documents.md`)가 이 방식으로 구현되어 있습니다. 업로드 URL은 15분, 다운로드 URL은 10분 유효합니다.
 
 서명 URL 응답 형식:
 

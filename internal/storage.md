@@ -1,18 +1,23 @@
 # S3 경로 · 파일 형식
 
-## 1. 경로 규칙 `초안`
+## 1. 경로 규칙
 
 | 파일 | 경로 | 쓰는 쪽 |
 |---|---|---|
-| 자료 원본 | `inputs/{project_id}/{document_id}/v{document_version}/{filename}` | React (서명 URL) |
-| OCR 결과 | pp-ocr 설정 (`pp-ocr/docs/storage.md`) | OCR 워커 |
+| 자료 원본 `구현` | `inputs/{project_id}/{document_id}/v{document_version}/source.{pdf\|pptx}` | React (서명 URL) |
+| OCR 결과 `구현` | `results/{job_id}/{owner}/manifest.json`, `.../page-{0001}.json`, `.../page-{0001}.raw.json` | OCR 워커 |
 | 리허설 영상 | `rehearsals/{rehearsal_id}/video.{ext}` | React (서명 URL) |
 | 비언어 특징 파일 | `rehearsals/{rehearsal_id}/vision.json` | React (서명 URL) |
 | 측정 결과 | `derived/{report_id}/measure.json` | 분석 워커 |
 | 질문 음성 | `qa/{question_id}/audio.wav` | Spring (TTS 결과 저장) |
 | 음성 답변 원본 | `qa/answers/{answer_id}/audio.{ext}` | Spring (저장 여부 결정 필요) |
 
-> 결정 필요: 버킷을 하나로 쓸지 용도별로 나눌지, 환경별(dev/prod) prefix
+- 자료 원본 key의 파일 이름은 항상 `source.{확장자}`입니다. 사용자가 올린 파일 이름은 DB(`original_filename`)에 두고, 내려받을 때 그 이름으로 줍니다.
+- 자료 원본과 OCR 결과는 **같은 버킷**을 씁니다. pp-core `PP_STORAGE_S3_BUCKET`과 pp-ocr `PP_OCR_S3_BUCKET`을 같은 값으로 설정합니다. pp-ocr은 다른 버킷을 가리키는 메시지를 거절합니다.
+- 브라우저가 직접 올리므로 버킷 CORS에 프론트 origin의 `PUT`·`GET`과 `Content-Type` 헤더를 허용해야 합니다(pp-core README 예시).
+- 버킷 버전 관리를 켜면 Spring이 객체 버전을 기록하고 OCR 요청에 `version_id`로 보냅니다. 꺼져 있어도 동작합니다.
+
+> 결정 필요: 리허설 영상 등 다른 파일도 같은 버킷을 쓸지, 환경별(dev/prod) prefix
 
 ## 2. 비언어 특징 파일 (`vision.json`) `초안`
 
