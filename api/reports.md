@@ -15,7 +15,7 @@ QUEUED → EXTRACTING → TRANSCRIBING → MEASURING → INTERPRETING → COMPLE
 |---|---|---|
 | `QUEUED` | Spring | 작업 대기 |
 | `EXTRACTING` | 워커 | 영상에서 음성 추출 |
-| `TRANSCRIBING` | 워커 | Whisper 전사 |
+| `TRANSCRIBING` | 워커 | 영상에서 뽑은 음성을 pp-stt로 전사 ([internal/fastapi.md 2절](../internal/fastapi.md#2-stt-pp-stt)) |
 | `MEASURING` | 워커 | 음성·비언어 지표 계산 |
 | `INTERPRETING` | Spring AI | 평가항목 체크, 코칭 문장, 요약 |
 | `COMPLETED` | — | 완료 |

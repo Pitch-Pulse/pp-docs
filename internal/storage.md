@@ -9,7 +9,7 @@
 | 리허설 영상 | `rehearsals/{rehearsal_id}/video.{ext}` | React (서명 URL) |
 | 비언어 특징 파일 | `rehearsals/{rehearsal_id}/vision.json` | React (서명 URL) |
 | 측정 결과 | `derived/{report_id}/measure.json` | 분석 워커 |
-| 질문 음성 | `qa/{question_id}/audio.wav` | Spring (TTS 결과 저장) |
+| 질문 음성 | `qa/{question_id}/audio.wav` | Spring (TTS 결과 저장. 합성 입력과 `X-Voice-Version`·`X-Config-Id`를 같이 기록하고, 같으면 다시 합성하지 않음) |
 | 음성 답변 원본 | `qa/answers/{answer_id}/audio.{ext}` | Spring (저장 여부 결정 필요) |
 
 - 자료 원본 key의 파일 이름은 항상 `source.{확장자}`입니다. 사용자가 올린 파일 이름은 DB(`original_filename`)에 두고, 내려받을 때 그 이름으로 줍니다.
