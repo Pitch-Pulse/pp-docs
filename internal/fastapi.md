@@ -42,8 +42,10 @@
 | 400 | `INVALID_REQUEST` | 필드 누락·형식 오류 | X |
 | 401 | `UNAUTHORIZED` | 토큰 없음·틀림 | X |
 | 429 | `BUSY` | `batch` 대기열이 가득 참. `Retry-After` 헤더 | O |
-| 503 | `MODEL_NOT_READY` | 모델 적재·예열 중. `Retry-After` 헤더 | O |
+| 503 | `MODEL_NOT_READY` | 모델 적재·예열 중. `Retry-After` 헤더 / 적재 실패 | O / X |
 | 500 | `INTERNAL_ERROR` | 추론 실패 | O |
+
+- `MODEL_NOT_READY`는 두 경우가 있습니다. 모델을 불러오는 중이면 `retryable: true`와 `Retry-After`(초)가 옵니다. 모델 적재에 실패했으면 프로세스를 다시 띄워야 풀리므로 `retryable: false`이고 `Retry-After`가 없습니다. 원인은 `/health/ready`의 `reason: model_load_failed`와 `error`에 있습니다.
 
 기능별 오류는 각 절에 적습니다.
 
