@@ -31,7 +31,7 @@ Pitch-Pulse/
 
 | 문서 | 내용 |
 |---|---|
-| [internal/fastapi.md](internal/fastapi.md) | Spring → FastAPI (TTS, STT, OCR 운영 API) |
+| [internal/fastapi.md](internal/fastapi.md) | Spring → FastAPI (음성 서버 공통, TTS, STT, 실시간 음성 조건, OCR 운영 API) |
 | [internal/mq.md](internal/mq.md) | RabbitMQ 메시지 (분석, OCR) |
 | [internal/storage.md](internal/storage.md) | S3 경로 규칙, 비언어 특징 파일 형식 |
 
