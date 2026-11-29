@@ -16,7 +16,7 @@
 - `/internal/v1/live/**`는 브라우저 Access Token 대신 별도 내부 서비스 토큰을 사용합니다.
 - Access Token audience는 `pp-core`, WebSocket 입장권 audience는 `pp-stt`로 분리합니다. STT 입장권을 Core Access Token으로 사용할 수 없습니다.
 
-STT 입장권 발급·재발급과 세션 소유권은 #33에서 추가합니다. 인증 로직을 켠 상태의 API별 권한은 후속 이슈의 계약 테스트에도 포함합니다.
+STT 입장권 발급·재발급, 세션 제어와 자산 저장은 발표자 소유권을 확인합니다. 세션 상태·저장 지점은 [live-protocol.md](live-protocol.md), 질문·자산·SSE는 [live-artifacts.md](live-artifacts.md)를 따릅니다.
 
 ## 검증
 
