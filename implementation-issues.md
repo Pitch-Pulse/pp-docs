@@ -133,4 +133,3 @@
 | [#8](https://github.com/Pitch-Pulse/pp-docs/pull/8) | build: 비밀값을 분리한 로컬 설정 도구 제공 | `docs/1-live-auth-contract` |
 | [#9](https://github.com/Pitch-Pulse/pp-docs/pull/9) | docs: 실시간 PCM과 확정 전사 저장 계약 | `docs/1-local-env` |
 | [#10](https://github.com/Pitch-Pulse/pp-docs/pull/10) | docs: 실시간 구현 현황과 질문 측정 저장 계약 갱신 | `docs/1-live-protocol` |
-
