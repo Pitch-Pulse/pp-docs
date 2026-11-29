@@ -1,0 +1,84 @@
+# 실시간 음성 세션 계약
+
+관련 작업: [Core #33](https://github.com/Pitch-Pulse/pp-core/issues/33), [Core #36](https://github.com/Pitch-Pulse/pp-core/issues/36), [STT #11](https://github.com/Pitch-Pulse/pp-stt/issues/11), [STT #12](https://github.com/Pitch-Pulse/pp-stt/issues/12), [STT #23](https://github.com/Pitch-Pulse/pp-stt/issues/23), [Client #13](https://github.com/Pitch-Pulse/pp-client/issues/13).
+
+## 세션과 입장권
+
+인증·권한은 [live-auth.md](live-auth.md)를 따릅니다. `POST /api/v1/live/projects/{projectId}/sessions`에 `{ "consent": true, "title": "리허설" }`을 보내면 독립 세션과 기존 Rehearsal 참조를 만듭니다. 리포트는 만들지 않습니다. 프로젝트 멤버는 조회할 수 있고 세션 생성자만 상태를 변경합니다.
+
+- `POST /api/v1/live/sessions/{id}/start`, `/pause`, `/resume`, `/cancel`
+- `POST /api/v1/live/sessions/{id}/end`: `{ "lastChunkSequence": 12 }`
+- `GET /api/v1/live/sessions/{id}`
+- `GET /api/v1/live/projects/{projectId}/sessions`
+- `POST /api/v1/live/sessions/{id}/ticket`: `{ "wsUrl", "ticket", "expiresAt", "sessionId" }`
+
+상태는 READY → RUNNING ↔ PAUSED → DRAINING → CLOSED입니다. CANCELLED는 취소 상태입니다. 종료 요청은 DRAINING을 뜻하며, 마지막 음성 청크와 마지막 연속 전사가 모두 저장되어야 CLOSED가 됩니다. 질문 확정·TTS·영상 저장의 준비 상태는 별도 후속 계약으로 다룹니다.
+
+입장권은 `pp-stt` audience, 세션·사용자·프로젝트·Rehearsal·epoch·origin·jti·만료를 포함합니다. `resume_from_sequence`와 `resume_from_chunk`는 Core에 연속으로 저장된 확정 전사 다음 지점입니다. 역순으로 먼저 도착한 결과만으로 체크포인트를 건너뛰지 않습니다. 입장권의 기본 수명은 60초이며 연결 후 만료로 실행 중인 리허설을 중단하지 않습니다. 연결당 한 번만 사용할 수 있고 같은 세션의 동시 연결을 거절합니다. 현재 구현은 단일 STT 프로세스 기준이며 멀티 워커에서는 공유 lease 저장소가 필요합니다.
+
+## WebSocket `live-v1`
+
+URL은 `ws://127.0.0.1:8001/ws/live`입니다. 토큰은 URL·쿼리에 넣지 않고 연결 후 5초 안에 첫 JSON 메시지로 보냅니다. 브라우저 Origin은 입장권의 origin과 STT 허용 origin에 일치해야 합니다.
+
+```json
+{ "type": "start", "protocol": "live-v1", "ticket": "발급받은 입장권" }
+```
+
+모델이 준비되고 입장권이 유효하면 `ready`를 반환합니다.
+
+```json
+{
+  "type": "ready", "session_id": "UUID",
+  "sample_rate": 16000, "max_segment_ms": 60000,
+  "next_chunk_sequence": 0, "next_segment_sequence": 0,
+  "tags_supported": false
+}
+```
+
+VAD 발화마다 아래 순서를 지킵니다. 침묵은 음성 바이트로 보낼 필요가 없지만 `start_sample`은 리허설의 원본 시간축을 유지합니다.
+
+1. `{ "type": "segment_start", "segment_id": "고유 ID", "start_sample": 16000 }`
+2. 바이너리 청크: little-endian `uint32 chunk_sequence` + `uint64 start_sample` + mono 16 kHz signed PCM16LE
+3. `{ "type": "segment_end", "segment_id": "동일 ID", "end_sample": 17600 }`
+
+청크 번호는 세션 전체에서 연속 증가합니다. 헤더는 12바이트이며 청크 하나는 최대 1초, 발화 하나는 최대 60초입니다. 발화 내부의 sample 위치는 연속이어야 합니다. 발화 사이의 원본 sample 위치는 침묵 길이만큼 건너뛸 수 있습니다. 동일 내용의 최근 중복 청크는 무시하지만 번호 누락·내용 충돌·발화 중첩은 실패입니다. 제어 JSON은 최대 16 KiB이며 원본 시간은 최대 4시간입니다.
+
+- `audio.received`의 `chunk_sequence`는 메모리 수신 확인입니다. 영속 저장 확인이 아닙니다.
+- `transcript.partial`은 교체 가능한 임시 가설입니다. 저장하거나 LLM 입력으로 쓰지 않습니다.
+- `transcript.final`은 디스크 Outbox에 기록된 확정 결과입니다. `sequence`, `segment_id`, `start_ms`, `end_ms`, `last_chunk_sequence`, `result`, `delivery: "pending"`을 포함합니다.
+- `result`는 기존 STT REST 응답 형식을 따릅니다. `text`, `words`의 `word`·`prob`, `segments`, `tags`와 `tags_supported`를 유지하고 모든 timestamp를 세션 원본 시간축의 밀리초로 변환합니다.
+- `transcript.persisted`는 Core의 저장 ACK가 확인된 이벤트입니다. 연결이 먼저 종료되면 REST 전사 목록에서 확인합니다.
+- `delivery.failed`의 `quarantined`는 저장 성공이 아닙니다. 실패를 표시하고 서버의 보존 이벤트를 확인해야 합니다.
+
+한 세션에는 확정 추론 최대 2건이 대기하며, 부분 추론은 한 건만 실행합니다. 늦게 끝난 부분 결과가 이미 확정된 문장을 덮지 않습니다. 확정 추론은 순서대로 처리하고 직전 전사의 마지막 300자만 문맥으로 사용합니다. STT는 점수 계산이나 LLM 호출을 하지 않습니다. API와 WS는 동일 모델·추론 큐를 공유합니다.
+
+## 일시정지·종료·재연결
+
+`pause`는 현재까지 받은 짧은 발화도 flush하고 `paused`를 응답합니다. 일시정지 동안 PCM은 거절합니다. `resume` 후 `resumed`를 받으면 원본 시간축을 유지하며 전송합니다. Core 상태 변경 요청도 함께 수행해야 합니다.
+
+종료할 때 클라이언트는 마지막 PCM을 보낸 다음 `{ "type": "stop", "last_chunk_sequence": 12 }`를 보냅니다. STT는 활성 발화를 flush하고 모든 확정 추론과 Outbox 쓰기를 마친 후 `speech.closed`를 Outbox에 넣습니다. 응답은 `delivery: "pending"`이며 소켓은 닫힙니다. 동시에 Core에 같은 번호로 `/end`를 요청하고 CLOSED를 조회해야 합니다. 소켓 종료·`speech.closed` 수신만으로 성공을 표시하면 안 됩니다.
+
+비정상 연결 종료 시에도 이미 수신된 활성 발화는 가능한 한 확정하고 보존합니다. 정상 `speech.closed`는 만들지 않습니다. ASGI 요청 취소와 독립된 drain 작업을 유지하며 프로세스 종료 시 최대 10초 기다립니다. 프로세스 강제 종료 전에 디스크 기록이 끝나지 않은 PCM은 클라이언트의 미확인 재전송 버퍼로 복구해야 합니다.
+
+새 입장권의 체크포인트부터 미확인 발화·PCM을 재전송합니다. 수신 ACK만으로 재전송 버퍼를 지우지 않습니다. Core의 저장 확인 이후 삭제하며 재전송 원본을 잃었으면 자동 성공 처리하지 말고 명시적인 복구 실패를 표시합니다. 체크포인트·버퍼가 맞지 않는 연결은 중단합니다.
+
+`{ "type": "ping" }`에는 `pong`으로 응답하며 120초 동안 메시지가 없으면 연결을 종료합니다. 오류는 `error` 타입의 `UNAUTHORIZED` 또는 `LIVE_FAILED`로 반환합니다. 오류 이후에는 저장된 전사를 먼저 확인합니다.
+
+## STT → Core 내부 이벤트
+
+`POST /internal/v1/live/events`에는 별도 서비스 Bearer Token이 필요합니다. `event_id`는 세션·epoch·이벤트 타입·확정 번호 기반의 안정적인 UUID입니다. 동일 ID·동일 내용의 재시도는 멱등 처리하며 내용 충돌은 409입니다.
+
+```json
+{
+  "type": "transcript.final", "event_id": "UUID", "session_id": "UUID", "epoch": 1,
+  "sequence": 0, "segment_id": "고유 ID", "start_ms": 1000, "end_ms": 1100,
+  "last_chunk_sequence": 0,
+  "result": { "text": "발표 내용", "words": [], "tags": [] }
+}
+```
+
+`speech.closed`는 같은 공통 필드와 `last_chunk_sequence`, `last_segment_sequence`를 가집니다. 발화가 없으면 두 번호 모두 -1입니다. Core는 순서가 뒤집힌 전달도 저장하고 연속 번호만 완료 기준으로 올립니다.
+
+ACK는 트랜잭션 commit 후 HTTP 200의 `{ "accepted": true, "session_id": "UUID", "last_transcript_sequence": 0, "state": "RUNNING" }`입니다. STT는 이 ACK의 accepted와 세션이 모두 일치해야 Outbox 행을 삭제합니다. 408·429·5xx·통신 오류는 1~30초 간격으로 최대 50회 재시도하며, 영구 오류와 재시도 초과는 격리해 보존합니다. 기본 Outbox 상한은 2,000건·64 MiB, 이벤트당 256 KiB입니다. 격리 이벤트가 있거나 relay가 멈추면 새 연결을 받지 않습니다.
+
+클라이언트 복구 조회는 `GET /api/v1/live/sessions/{id}/transcript?afterSequence=-1&size=200`입니다. `items`를 번호순으로 병합하고 `lastTranscriptSequence`까지만 연속 저장 확인으로 간주합니다. 개인정보를 포함한 전사 본문·입장권·내부 토큰을 로그에 남기지 않습니다.
