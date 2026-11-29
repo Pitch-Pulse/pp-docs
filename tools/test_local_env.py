@@ -14,6 +14,8 @@ class LocalEnvTest(unittest.TestCase):
     def test_secrets_stay_scoped_and_configuration_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temp:
             local_env.ROOT = Path(temp)
+            for folder in ["pp-tts/.cache/models/base", "pp-playground/.cache/models/paddlevl16", "pp-playground/.cache/models/PP-DocLayoutV3_infer"]:
+                (local_env.ROOT / folder).mkdir(parents=True)
             core = local_env.ROOT / "pp-core/.env"
             core.parent.mkdir()
             core.write_text("OPENAI_API_KEY=private-test-value\nPP_LIVE_SIGNING_KEY=\n")
@@ -27,6 +29,9 @@ class LocalEnvTest(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 local_env.main()
             self.assertEqual(snapshot, {p: p.read_bytes() for p in local_env.ROOT.rglob(".env*")})
+            self.assertEqual(local_env.read(local_env.ROOT / "pp-client/.env.local")["VITE_LIVE_DEV_LOGIN_ENABLED"], "true")
+            self.assertEqual(local_env.read(local_env.ROOT / "pp-tts/.env")["PP_TTS_MODEL"], str(local_env.ROOT / "pp-tts/.cache/models/base"))
+            self.assertEqual(local_env.read(local_env.ROOT / "pp-ocr/.env")["PP_OCR_ENABLED_ENGINES"], '["vl"]')
             values = local_env.read(core)
             self.assertEqual(values["OPENAI_API_KEY"], "private-test-value")
             self.assertGreaterEqual(len(values["PP_LIVE_SIGNING_KEY"]), 32)
