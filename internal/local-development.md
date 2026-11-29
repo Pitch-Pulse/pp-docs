@@ -16,6 +16,6 @@ Core는 `./gradlew bootRun`에서만 저장소 루트 `.env`를 읽습니다. �
 | RabbitMQ | `127.0.0.1:5673` |
 | LocalStack S3 | `http://127.0.0.1:4566` |
 
-인프라는 `pp-infra/hosts/local`에서 `docker compose up -d`로 실행합니다. 모델은 설정 파일 생성만으로 설치·적재되지 않습니다. STT·TTS·OCR의 실제 모델 준비와 readiness를 각각 확인해야 합니다. STT의 LIVE 설정은 후속 WebSocket 구현에서 연결합니다.
+인프라는 `pp-infra/hosts/local`에서 `docker compose up -d`로 실행합니다. 기본 프로젝트 이름은 `pp-live-e2e`로 두어 이전 `pp-local` 볼륨의 계정과 충돌하지 않게 합니다. 기존 데이터를 초기화하거나 볼륨을 삭제하지 않습니다. 모델은 설정 파일 생성만으로 설치·적재되지 않습니다. STT·TTS·OCR의 실제 모델 준비와 readiness를 각각 확인해야 합니다. STT의 LIVE 설정은 후속 WebSocket 구현에서 연결합니다.
 
 환경 설정 도구 검증: `python3 -m unittest discover -s pp-docs/tools -p 'test_local_env.py'`.

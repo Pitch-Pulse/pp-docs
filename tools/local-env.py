@@ -42,7 +42,7 @@ def main():
         "POSTGRES_PASSWORD", "CORE_DB_PASSWORD", "OCR_DB_PASSWORD", "MQ_ADMIN_PASSWORD",
         "CORE_MQ_PASSWORD", "OCR_MQ_PASSWORD", "ANALYSIS_MQ_PASSWORD",
     )}
-    infra_defaults |= {"S3_BUCKET": "pp-local", "CORS_ORIGINS": "http://127.0.0.1:5173"}
+    infra_defaults |= {"COMPOSE_PROJECT_NAME": "pp-live-e2e", "S3_BUCKET": "pp-local", "CORS_ORIGINS": "http://127.0.0.1:5173"}
     write_missing("pp-infra/hosts/local/.env", infra_defaults)
     infra = read(infra_path)
     core = read(ROOT / "pp-core/.env")
