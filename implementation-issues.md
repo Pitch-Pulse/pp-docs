@@ -103,7 +103,6 @@
 | [#34](https://github.com/Pitch-Pulse/pp-client/pull/34) | test: 실제 모델 샘플 리허설과 초기 입력 시계 검증 | `feat/23-live-feature-batches` |
 | [#35](https://github.com/Pitch-Pulse/pp-client/pull/35) | feat: 점수와 질문 SSE 구독 및 REST 상태 복구 | `test/15-live-synthetic-input` |
 | [#36](https://github.com/Pitch-Pulse/pp-client/pull/36) | fix: 최종 전사 저장 확인 후 반복 조회 종료 | `feat/23-live-state-subscription` |
-
 | [#38](https://github.com/Pitch-Pulse/pp-client/pull/38) | fix: 기본 워크스페이스와 실제 실시간 리허설 흐름 연결 | `fix/13-final-transcript-polling` |
 
 ### pp-stt
@@ -139,3 +138,4 @@
 | [#8](https://github.com/Pitch-Pulse/pp-docs/pull/8) | build: 비밀값을 분리한 로컬 설정 도구 제공 | `docs/1-live-auth-contract` |
 | [#9](https://github.com/Pitch-Pulse/pp-docs/pull/9) | docs: 실시간 PCM과 확정 전사 저장 계약 | `docs/1-local-env` |
 | [#10](https://github.com/Pitch-Pulse/pp-docs/pull/10) | docs: 실시간 구현 현황과 질문 측정 저장 계약 갱신 | `docs/1-live-protocol` |
+| [#11](https://github.com/Pitch-Pulse/pp-docs/pull/11) | docs: 기본 워크스페이스 실제 연결과 검증 현황 갱신 | `docs/1-live-implementation-contracts` |
