@@ -21,6 +21,7 @@
 | pp-stt | [#12](https://github.com/Pitch-Pulse/pp-stt/issues/12) | 전사 버퍼·확정 |
 | pp-stt | [#20](https://github.com/Pitch-Pulse/pp-stt/issues/20) | 입장권·origin 검증 |
 | pp-stt | [#22](https://github.com/Pitch-Pulse/pp-stt/issues/22) | transformers 엔진 |
+| pp-stt | [#29](https://github.com/Pitch-Pulse/pp-stt/issues/29) | 음성 무음 구간·음높이·음량 측정값 |
 | pp-tts | [#17](https://github.com/Pitch-Pulse/pp-tts/issues/17) | 로컬 모델·목소리 준비 |
 | pp-ocr | [#15](https://github.com/Pitch-Pulse/pp-ocr/issues/15) | Spring 업로드·결과 계약 |
 | pp-ocr | [#16](https://github.com/Pitch-Pulse/pp-ocr/issues/16) | 결합·장애 검증 |
@@ -56,15 +57,15 @@
 - LLM 질문 판단과 평가는 교체 가능한 얇은 어댑터로 연결하고, 알고리즘 고도화를 이번 연결 작업에 섞지 않습니다.
 - 배포·CI/CD·통합 리포트·GPU 품질/부하 검증 이슈는 현 작업 완료로 닫지 않습니다.
 
-[개발 현황](development-status.md) · [통합 아키텍처](integration-architecture.md)
+[개발 현황](development-status.md) · [다음 개발·검증 계획](next-steps.md) · [통합 아키텍처](integration-architecture.md)
 
 ## 기본 워크스페이스 연결 보완
 
 - [Client #37](https://github.com/Pitch-Pulse/pp-client/issues/37) · [PR #38](https://github.com/Pitch-Pulse/pp-client/pull/38): 기본 홈·프로젝트·자료·리허설 메뉴의 실제 서비스 연결. 기존 `/live` 전용 연결을 기본 클라이언트 동선으로 반영한다.
 
-## 현재 Draft PR 색인
+## main 반영 PR 색인
 
-선행 PR을 base로 하는 작은 PR들을 순서대로 검토한다. 아래 링크가 main 반영이나 전체 E2E 검증 완료를 뜻하지 않는다. 통합 이슈 Core #44는 not_planned로 닫고 기능별 이슈를 사용한다.
+2026-11-30 코드 PR 38건(Core 15·Client 13·STT 6·TTS 2·OCR 2)과 문서 PR 7건을 main에 반영했다. Client #24는 그전에 반영되어 아래에 함께 기록한다. 표의 선행 브랜치는 개발 당시 의존 관계이며 현재 PR base는 main이다. main 반영과 전체 실제 E2E 통과는 별개이고, 남은 검증/구현은 [next-steps.md](next-steps.md)를 따른다. 통합 이슈 Core #44는 not_planned로 닫았으며 기능별 이슈를 사용한다.
 
 ### pp-core
 
@@ -114,6 +115,7 @@
 | [#26](https://github.com/Pitch-Pulse/pp-stt/pull/26) | feat: 확정 전사 보존과 Core 저장 확인 재시도 | `feat/12-streaming-buffer` |
 | [#27](https://github.com/Pitch-Pulse/pp-stt/pull/27) | feat: PCM 실시간 전사 WebSocket 연결 | `feat/23-result-outbox` |
 | [#28](https://github.com/Pitch-Pulse/pp-stt/pull/28) | fix: 재연결 전 Core 최신 전사 위치 확인 | `feat/11-live-websocket` |
+| [#30](https://github.com/Pitch-Pulse/pp-stt/pull/30) | feat: transformers 기반 SeloWhisper 엔진을 설정으로 선택 | `main` |
 
 ### pp-tts
 
@@ -139,3 +141,4 @@
 | [#9](https://github.com/Pitch-Pulse/pp-docs/pull/9) | docs: 실시간 PCM과 확정 전사 저장 계약 | `docs/1-local-env` |
 | [#10](https://github.com/Pitch-Pulse/pp-docs/pull/10) | docs: 실시간 구현 현황과 질문 측정 저장 계약 갱신 | `docs/1-live-protocol` |
 | [#11](https://github.com/Pitch-Pulse/pp-docs/pull/11) | docs: 기본 워크스페이스 실제 연결과 검증 현황 갱신 | `docs/1-live-implementation-contracts` |
+| [#12](https://github.com/Pitch-Pulse/pp-docs/pull/12) | docs: TTS 준비 상태와 대기 제한 계약 보완 | `main` |
