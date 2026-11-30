@@ -93,7 +93,8 @@ Google 없이 시험할 때:
 - 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`와 `SPRING_PROFILES_ACTIVE=local`(다른 프로필이면 시작 실패), Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다. Google client ID가 비어 있으면 "Google로 로그인"은 `/login?error=OAUTH_FAILED`로 돌아온다.
 - 자동 테스트: Core 테스트는 Google을 호출하지 않고 OIDC 응답을 모의한다. Client 테스트는 API fixture를 쓴다.
 - `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만들고, `PP_AUTH_COOKIE_SECURE=false`와 로컬 `PP_AUTH_GOOGLE_REDIRECT_URI`를 채운다. pp-stt에는 입장권 키만 넣는다.
-- 확인 기록(2026-11-30): 로컬 Core(PostgreSQL)와 Vite 개발 서버에서 개발 로그인 → `pp_refresh` 쿠키(HttpOnly, SameSite=Strict, Path=/api/v1/auth) → 새로고침 유지 → 프로젝트 생성 → 로그아웃 후 쿠키 삭제를 확인했다. Google 시작 리다이렉트(고정 redirect URI, `pp_login` SameSite=Lax)는 가짜 client ID로 확인했다. 실제 Google 계정 로그인은 OAuth 클라이언트를 만든 뒤 위 절차로 확인해야 한다.
+- 확인 기록(2026-11-30): 로컬 Core(PostgreSQL)와 Vite 개발 서버에서 개발 로그인 → `pp_refresh` 쿠키(HttpOnly, SameSite=Strict, Path=/api/v1/auth) → 새로고침 유지 → 프로젝트 생성 → 로그아웃 후 쿠키 삭제를 확인했다. Google 시작 리다이렉트(고정 redirect URI, `pp_login` SameSite=Lax)는 가짜 client ID로 확인했다.
+- 확인 기록(2026-11-30, 실제 Google 계정): 로컬용 OAuth 클라이언트로 `http://127.0.0.1:5173/login`에서 Google 로그인 → `auth_user_identities`에 `google` 계정 연결 → 콜백 쿠키 발급과 화면 복원 시 회전 → 새로고침 시 다시 회전 → 로그아웃 시 같은 계열 토큰 3개 모두 폐기를 DB로 확인했다. Core 로그 오류는 없었다.
 
 ## 실행 환경의 현재 한계
 
