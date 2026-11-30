@@ -57,3 +57,79 @@
 - 배포·CI/CD·통합 리포트·GPU 품질/부하 검증 이슈는 현 작업 완료로 닫지 않습니다.
 
 [개발 현황](development-status.md) · [통합 아키텍처](integration-architecture.md)
+
+## 현재 Draft PR 색인
+
+선행 PR을 base로 하는 작은 PR들을 순서대로 검토한다. 아래 링크가 main 반영이나 전체 E2E 검증 완료를 뜻하지 않는다. 통합 이슈 Core #44는 not_planned로 닫고 기능별 이슈를 사용한다.
+
+### pp-core
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#53](https://github.com/Pitch-Pulse/pp-core/pull/53) | feat: 실시간 API 인증과 프로젝트 접근 권한 연결 | `main` |
+| [#54](https://github.com/Pitch-Pulse/pp-core/pull/54) | feat: 실제 프로젝트와 멤버 조회 API 제공 | `feat/31-live-auth` |
+| [#55](https://github.com/Pitch-Pulse/pp-core/pull/55) | build: Core 로컬 dotenv와 연결 프로필 구성 | `feat/32-project-api` |
+| [#56](https://github.com/Pitch-Pulse/pp-core/pull/56) | feat: LIVE 세션 수명과 STT 입장권 API 추가 | `build/50-local-env` |
+| [#57](https://github.com/Pitch-Pulse/pp-core/pull/57) | feat: 확정 전사 수신과 리허설 종료 정합성 보장 | `feat/33-live-sessions` |
+| [#58](https://github.com/Pitch-Pulse/pp-core/pull/58) | feat: 세 문서 기반 질문 초안 생성과 저장 | `feat/36-transcript-inbox` |
+| [#59](https://github.com/Pitch-Pulse/pp-core/pull/59) | feat: 확정 전사에 따른 실시간 질문 수정 | `feat/45-document-question-drafts` |
+| [#60](https://github.com/Pitch-Pulse/pp-core/pull/60) | feat: 최종 전사 반영 후 질문 확정 | `feat/46-live-question-refinement` |
+| [#61](https://github.com/Pitch-Pulse/pp-core/pull/61) | feat: 확정 질문 합성과 저장 음성 재생 제공 | `feat/47-finalize-live-questions` |
+| [#62](https://github.com/Pitch-Pulse/pp-core/pull/62) | fix: 음성 재입장 최신 저장 위치 검증 지원 | `feat/48-question-audio` |
+| [#63](https://github.com/Pitch-Pulse/pp-core/pull/63) | feat: 리허설 원본 영상과 비전 로그 저장 API 추가 | `fix/36-admission-checkpoint` |
+| [#64](https://github.com/Pitch-Pulse/pp-core/pull/64) | feat: 원본 보관과 탐색 가능한 MP4 재생본 생성 | `feat/35-live-asset-storage` |
+| [#65](https://github.com/Pitch-Pulse/pp-core/pull/65) | feat: 리허설 특징 저장과 경량 개발 점수 제공 | `feat/49-mp4-replay` |
+| [#66](https://github.com/Pitch-Pulse/pp-core/pull/66) | fix: 빈 확정 전사의 불필요한 LLM 호출 생략 | `feat/51-live-feature-scoring` |
+| [#67](https://github.com/Pitch-Pulse/pp-core/pull/67) | feat: 실시간 점수와 질문 준비 상태 SSE 제공 | `fix/46-empty-transcript-refinement` |
+
+### pp-client
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#24](https://github.com/Pitch-Pulse/pp-client/pull/24) | feat: 실제 사용자와 프로젝트 연결 | `main` |
+| [#25](https://github.com/Pitch-Pulse/pp-client/pull/25) | feat: 세 문서 업로드와 OCR 상태 조회 | `feat/18-live-projects` |
+| [#26](https://github.com/Pitch-Pulse/pp-client/pull/26) | feat: Q&A 초안 생성과 상태 조회 | `feat/19-document-upload` |
+| [#27](https://github.com/Pitch-Pulse/pp-client/pull/27) | feat: 공유 미디어 스트림과 연속 PCM 캡처 | `feat/20-question-drafts-ui` |
+| [#28](https://github.com/Pitch-Pulse/pp-client/pull/28) | feat: Silero VAD와 원본 발화 구간 처리 | `feat/11-shared-audio-capture` |
+| [#29](https://github.com/Pitch-Pulse/pp-client/pull/29) | feat: 실시간 리허설과 전사 저장 확인 연결 | `feat/12-vad-segments` |
+| [#30](https://github.com/Pitch-Pulse/pp-client/pull/30) | feat: 확정 질문 음성 재생과 입력 종료 조건 연결 | `feat/13-live-speech-transport` |
+| [#31](https://github.com/Pitch-Pulse/pp-client/pull/31) | feat: 리허설 원본과 비전 로그 서버 저장 | `feat/21-question-audio-playback` |
+| [#32](https://github.com/Pitch-Pulse/pp-client/pull/32) | feat: 저장 영상 재생과 전사 구간 탐색 | `feat/14-recording-upload` |
+| [#33](https://github.com/Pitch-Pulse/pp-client/pull/33) | feat: 비전 음성 특징 전송과 Spring 지표 표시 | `feat/22-saved-video-timeline` |
+| [#34](https://github.com/Pitch-Pulse/pp-client/pull/34) | test: 실제 모델 샘플 리허설과 초기 입력 시계 검증 | `feat/23-live-feature-batches` |
+| [#35](https://github.com/Pitch-Pulse/pp-client/pull/35) | feat: 점수와 질문 SSE 구독 및 REST 상태 복구 | `test/15-live-synthetic-input` |
+| [#36](https://github.com/Pitch-Pulse/pp-client/pull/36) | fix: 최종 전사 저장 확인 후 반복 조회 종료 | `feat/23-live-state-subscription` |
+
+### pp-stt
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#24](https://github.com/Pitch-Pulse/pp-stt/pull/24) | feat: 실시간 입장권과 세션 접속 권한 검증 | `main` |
+| [#25](https://github.com/Pitch-Pulse/pp-stt/pull/25) | feat: 실시간 PCM 발화 버퍼와 원본 시간 유지 | `feat/20-live-ticket-auth` |
+| [#26](https://github.com/Pitch-Pulse/pp-stt/pull/26) | feat: 확정 전사 보존과 Core 저장 확인 재시도 | `feat/12-streaming-buffer` |
+| [#27](https://github.com/Pitch-Pulse/pp-stt/pull/27) | feat: PCM 실시간 전사 WebSocket 연결 | `feat/23-result-outbox` |
+| [#28](https://github.com/Pitch-Pulse/pp-stt/pull/28) | fix: 재연결 전 Core 최신 전사 위치 확인 | `feat/11-live-websocket` |
+
+### pp-tts
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#19](https://github.com/Pitch-Pulse/pp-tts/pull/19) | fix: TTS 목소리 준비 상태 사전 검증 | `main` |
+| [#20](https://github.com/Pitch-Pulse/pp-tts/pull/20) | fix: 합성 대기 취소와 제한 시간 처리 | `feat/17-local-tts-readiness` |
+
+### pp-ocr
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#51](https://github.com/Pitch-Pulse/pp-ocr/pull/51) | build: 로컬 CPU OCR 준비와 개발 환경 테스트 격리 | `main` |
+| [#52](https://github.com/Pitch-Pulse/pp-ocr/pull/52) | fix: OCR 검증 이미지 사전 확인과 실제 추론 기록 | `feat/15-local-integration` |
+
+### pp-docs
+
+| PR | 기능 | 선행 브랜치 |
+|---|---|---|
+| [#6](https://github.com/Pitch-Pulse/pp-docs/pull/6) | docs: 실시간 기능 현황과 저장소별 구현 경계 정리 | `main` |
+| [#7](https://github.com/Pitch-Pulse/pp-docs/pull/7) | docs: 실시간 인증과 권한 계약 설명 | `docs/realtime-development-status` |
+| [#8](https://github.com/Pitch-Pulse/pp-docs/pull/8) | build: 비밀값을 분리한 로컬 설정 도구 제공 | `docs/1-live-auth-contract` |
+| [#9](https://github.com/Pitch-Pulse/pp-docs/pull/9) | docs: 실시간 PCM과 확정 전사 저장 계약 | `docs/1-local-env` |
+| [#10](https://github.com/Pitch-Pulse/pp-docs/pull/10) | docs: 실시간 구현 현황과 질문 측정 저장 계약 갱신 | `docs/1-live-protocol` |

@@ -88,7 +88,14 @@ def main():
         "PP_OCR_S3_ENDPOINT_URL": "http://127.0.0.1:4566",
         "PP_OCR_AWS_REGION": "ap-northeast-2", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test",
     })
-    write_missing("pp-client/.env.local", {"VITE_API_BASE_URL": "/api/v1", "VITE_CORE_PROXY_TARGET": "http://127.0.0.1:18080"})
+    write_missing("pp-client/.env.local", {"VITE_API_BASE_URL": "/api/v1", "VITE_CORE_PROXY_TARGET": "http://127.0.0.1:18080", "VITE_LIVE_DEV_LOGIN_ENABLED": "true"})
+    # Reuse already prepared local weights only; this tool never downloads models.
+    tts_model = ROOT / "pp-tts/.cache/models/base"
+    if tts_model.is_dir():
+        write_missing("pp-tts/.env", {"PP_TTS_MODEL": str(tts_model), "PP_TTS_MODEL_LOCAL_FILES_ONLY": "true"})
+    ocr_model = ROOT / "pp-playground/.cache/models"
+    if (ocr_model / "paddlevl16").is_dir() and (ocr_model / "PP-DocLayoutV3_infer").is_dir():
+        write_missing("pp-ocr/.env", {"PP_OCR_MODEL_DIR": str(ocr_model), "PP_OCR_ENABLED_ENGINES": '["vl"]'})
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@
 - `GET /api/v1/live/projects/{projectId}/sessions`
 - `POST /api/v1/live/sessions/{id}/ticket`: `{ "wsUrl", "ticket", "expiresAt", "sessionId" }`
 
-상태는 READY → RUNNING ↔ PAUSED → DRAINING → CLOSED입니다. CANCELLED는 취소 상태입니다. 종료 요청은 DRAINING을 뜻하며, 마지막 음성 청크와 마지막 연속 전사가 모두 저장되어야 CLOSED가 됩니다. 질문 확정·TTS·영상 저장의 준비 상태는 별도 후속 계약으로 다룹니다.
+상태는 READY → RUNNING ↔ PAUSED → DRAINING → CLOSED입니다. CANCELLED는 취소 상태입니다. 종료 요청은 DRAINING을 뜻하며, 마지막 음성 청크와 마지막 연속 전사가 모두 저장되어야 CLOSED가 됩니다. 질문 확정·TTS·영상 저장은 독립 상태이며 [live-artifacts.md](live-artifacts.md)를 따릅니다.
 
 입장권은 `pp-stt` audience, 세션·사용자·프로젝트·Rehearsal·epoch·origin·jti·만료를 포함합니다. `resume_from_sequence`와 `resume_from_chunk`는 Core에 연속으로 저장된 확정 전사 다음 지점입니다. 역순으로 먼저 도착한 결과만으로 체크포인트를 건너뛰지 않습니다. 입장권의 기본 수명은 60초이며 연결 후 만료로 실행 중인 리허설을 중단하지 않습니다. 연결당 한 번만 사용할 수 있고 같은 세션의 동시 연결을 거절합니다. 현재 구현은 단일 STT 프로세스 기준이며 멀티 워커에서는 공유 lease 저장소가 필요합니다.
 
@@ -82,3 +82,11 @@ VAD 발화마다 아래 순서를 지킵니다. 침묵은 음성 바이트로 �
 ACK는 트랜잭션 commit 후 HTTP 200의 `{ "accepted": true, "session_id": "UUID", "last_transcript_sequence": 0, "state": "RUNNING" }`입니다. STT는 이 ACK의 accepted와 세션이 모두 일치해야 Outbox 행을 삭제합니다. 408·429·5xx·통신 오류는 1~30초 간격으로 최대 50회 재시도하며, 영구 오류와 재시도 초과는 격리해 보존합니다. 기본 Outbox 상한은 2,000건·64 MiB, 이벤트당 256 KiB입니다. 격리 이벤트가 있거나 relay가 멈추면 새 연결을 받지 않습니다.
 
 클라이언트 복구 조회는 `GET /api/v1/live/sessions/{id}/transcript?afterSequence=-1&size=200`입니다. `items`를 번호순으로 병합하고 `lastTranscriptSequence`까지만 연속 저장 확인으로 간주합니다. 개인정보를 포함한 전사 본문·입장권·내부 토큰을 로그에 남기지 않습니다.
+
+## 현재 저장 지점 확인과 종료 중 재입장
+
+STT는 입장권 검증 뒤 별도 내부 토큰으로 `GET /internal/v1/live/sessions/{id}/checkpoint`를 조회한다. 세션/epoch/프로젝트/발표자/Rehearsal 바인딩·현재 상태·resume_from_sequence·resume_from_chunk가 입장권과 일치해야 한다. 오래된 입장권의 지점만 신뢰하지 않는다. 자기 세션의 미전달 Outbox가 있으면 먼저 전달을 마친 뒤 재입장한다.
+
+DRAINING에서도 미확인 음성 꼬리 복구를 위해 새 입장권을 받을 수 있다. `last_chunk_limit`을 넘는 청크는 거부하며 종료 시 확정한 원본 범위를 늘리지 않는다. 취소된 세션의 새 이벤트에 대해 Core는 410/SESSION_CANCELLED를 반환한다. STT는 이를 명시적 취소 폐기로 기록하고 저장 성공으로 표시하지 않으며, 다른 세션의 입장을 막는 poison 이벤트로 남기지 않는다.
+
+Client는 WS final이나 수신 ACK만으로 미확인 PCM을 버리지 않는다. Core의 연속 저장을 확인한 앞부분만 지우고 나머지 꼬리를 원본 청크 번호·sample 위치로 재전송한다. 최종 저장된 세션의 전사는 [질문·측정·자산 계약](live-artifacts.md)과 함께 조회한다.
