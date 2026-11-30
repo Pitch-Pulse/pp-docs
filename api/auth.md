@@ -17,7 +17,8 @@ Google 계정으로 로그인합니다. 로그인은 pp-core가 Spring Security 
 - redirect URI와 Client origin은 요청 헤더(`Host`, `X-Forwarded-*`)로 만들지 않고 환경 설정으로 고정합니다. Cloudflare Tunnel → Caddy → Core를 거치며 scheme·host가 바뀌어도 Google에 등록한 값과 같게 하기 위해서입니다.
 - 로컬은 `localhost`가 아니라 `127.0.0.1`로 엽니다. 쿠키와 origin 검사는 호스트 이름이 정확히 같아야 합니다.
 - Google OAuth 클라이언트(웹 애플리케이션)는 운영용과 로컬용을 따로 만듭니다. 개발자에게는 로컬용 secret만 공유합니다. 로컬 설정과 확인 순서는 [internal/local-development.md](../internal/local-development.md#google-로그인-로컬-시험)를 봅니다.
-- 운영용 클라이언트는 OAuth 동의 화면의 승인된 도메인에 `pitch-pulse.kr`을 등록하고, 게시 상태를 프로덕션으로 바꿉니다. 테스트 상태에서는 테스트 사용자로 등록한 계정만 로그인할 수 있습니다.
+- 운영용 클라이언트는 OAuth 동의 화면의 승인된 도메인에 `pitch-pulse.kr`을 등록하고, 게시 상태를 프로덕션으로 바꿉니다.
+- External 앱이 `openid email profile` 범위만 요청하면 게시 상태가 Testing이어도 테스트 사용자 등록 없이 로그인할 수 있습니다. [Google Auth Platform 문서](https://support.google.com/cloud/answer/15549945?hl=ko#publishing-status)
 
 ## 흐름
 
