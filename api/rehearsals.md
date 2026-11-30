@@ -1,22 +1,62 @@
 # 리허설 · 영상
 
-현재 구현 범위와 로컬 E2E 우선순위는 [개발 현황과 실시간 리허설 구현 계획](../development-status.md)을 참고합니다.
+프로젝트에서 기존 영상 파일을 등록하면 `UPLOAD` 리허설이 생성됩니다. Client는 영상 원본을 Core에 전송하고 Core는 Mac mini의 파일시스템에 저장합니다. 실시간 녹화의 파일 저장 흐름은 [실시간 영상·비전 로그 계약](../internal/live-artifacts.md)을 참고합니다.
 
-리허설은 영상 업로드(`UPLOAD`) 또는 실시간 녹화(`LIVE`)로 만듭니다. 영상과 비언어 특징 파일은 브라우저가 S3에 직접 올립니다.
+## 영상 리허설 등록
 
-관련 엔티티: `Rehearsal`, `Video` (pp-core `domain/rehearsal`)
+`POST /api/v1/projects/{projectId}/rehearsals`
 
-## 흐름 (영상 업로드)
+프로젝트 생성자 또는 활성 발표자가 등록할 수 있습니다. 로그인한 등록자가 이 리허설의 발표자가 됩니다.
 
+```json
+{
+  "title": "3차 리허설",
+  "filename": "rehearsal3.mp4",
+  "contentType": "video/mp4",
+  "sizeBytes": 24351876,
+  "consent": true
+}
 ```
-1. POST /projects/{id}/rehearsals          → 리허설 생성 + 업로드 URL 2개
-2. PUT  (S3) 영상                           ┐ 동시에
-   MediaPipe → PUT (S3) 비언어 특징 파일      ┘
-3. POST /rehearsals/{id}/video/complete    → 업로드 완료
-4. POST /rehearsals/{id}/reports           → 분석 요청 (reports.md)
+
+| 필드 | 규칙 |
+|---|---|
+| `title` | 필수, 앞뒤 공백 제거 후 최대 200자 |
+| `filename` | 필수, 최대 255자 |
+| `contentType` | `video/mp4` 또는 `video/webm` |
+| `sizeBytes` | 실제 파일 크기. 기본 상한 50 MiB (`PP_REHEARSAL_VIDEO_MAX_BYTES`) |
+| `consent` | 영상 저장 동의, `true` 필수 |
+
+`201` 응답에는 리허설 ID와 아래 영상 기록 필드가 있으며 `uploadStatus`는 `PENDING`, `durationMs`는 `null`입니다. 등록 실패 시 동의 누락은 `400 CONSENT_REQUIRED`, 용량 초과는 `413 VIDEO_TOO_LARGE`, 지원하지 않는 형식은 `415 UNSUPPORTED_VIDEO_TYPE`을 반환합니다.
+
+## 영상 전송
+
+`PUT /api/v1/rehearsals/{rehearsalId}/video`
+
+발표자 본인이 등록 때 지정한 `Content-Type`으로 영상 바이트를 요청 본문에 담아 전송합니다. Core는 크기와 영상 트랙, 재생 시간을 확인하고 원본을 저장한 뒤 DB의 상대 저장 키와 업로드 상태를 반영합니다.
+
+```json
+{
+  "id": 45,
+  "title": "3차 리허설",
+  "filename": "rehearsal3.mp4",
+  "contentType": "video/mp4",
+  "sizeBytes": 24351876,
+  "durationMs": 612000,
+  "uploadStatus": "READY"
+}
 ```
 
-## 공통 객체
+성공하면 `200`을 반환합니다. 이미 저장된 같은 ID의 전송 요청은 기존 `READY` 기록을 반환합니다. 실패한 전송은 등록한 ID로 다시 요청할 수 있습니다. 전송 중 파일 크기 불일치는 `409 VIDEO_SIZE_MISMATCH`, 동시 전송은 `409 VIDEO_UPLOADING`, 영상으로 읽을 수 없으면 `422 INVALID_VIDEO`를 반환합니다.
+
+## 업로드 리허설 목록
+
+`GET /api/v1/projects/{projectId}/rehearsals`
+
+프로젝트 생성자와 활성 멤버가 사용할 수 있습니다. `200` 응답의 `items`는 위 영상 기록과 같은 형식이며 최근 등록 순으로 정렬합니다. `uploadStatus`는 `PENDING`, `UPLOADING`, `READY`, `FAILED` 중 하나입니다. `maxVideoBytes`는 해당 환경의 최대 업로드 크기입니다. `READY`인 원본을 이후 전사 처리 단계에서 사용할 수 있습니다.
+
+---
+
+## 리허설 상세 응답 모델 `초안`
 
 ### Rehearsal
 
@@ -49,93 +89,6 @@
 | `video.uploadStatus` | `PENDING` / `UPLOADING` / `READY` / `FAILED` |
 | `latestReport` | 가장 최근 리포트 요약. 없으면 `null` |
 | `startedAt`, `endedAt` | `LIVE`일 때만 |
-
----
-
-## 리허설 목록 `초안`
-
-`GET /api/v1/projects/{projectId}/rehearsals`
-
-- 권한: 프로젝트 멤버
-
-**Query**
-
-| 이름 | 설명 |
-|---|---|
-| `presenterId` | 선택. 특정 발표자만 |
-| `page`, `size`, `sort` | 기본 `createdAt,desc` |
-
-**Response** `200`: `Rehearsal` 페이지 목록
-
-## 리허설 생성 `초안`
-
-`POST /api/v1/projects/{projectId}/rehearsals`
-
-- 권한: `PRESENTER`. 요청한 사람이 발표자가 됩니다.
-- 영상 분석 동의가 있어야 생성됩니다.
-
-**Request**
-
-```json
-{
-  "title": "3차 리허설",
-  "sourceType": "UPLOAD",
-  "consent": true,
-  "video": {
-    "filename": "rehearsal3.mp4",
-    "contentType": "video/mp4",
-    "sizeBytes": 524288000
-  }
-}
-```
-
-| 필드 | 규칙 |
-|---|---|
-| `title` | 필수, 200자 이하 |
-| `consent` | 필수, `true`여야 함 |
-| `video.contentType` | `video/mp4`, `video/webm`, `video/quicktime` |
-| `video.sizeBytes` | 최대 크기 결정 필요 |
-
-**Response** `201`
-
-```json
-{
-  "rehearsal": { /* Rehearsal, video.uploadStatus: PENDING */ },
-  "videoUpload": {
-    "uploadUrl": "https://s3...",
-    "method": "PUT",
-    "headers": { "Content-Type": "video/mp4" },
-    "expiresAt": "2026-11-25T04:00:00Z"
-  },
-  "visionFeaturesUpload": {
-    "uploadUrl": "https://s3...",
-    "method": "PUT",
-    "headers": { "Content-Type": "application/json" },
-    "expiresAt": "2026-11-25T04:00:00Z"
-  }
-}
-```
-
-**Errors**: `400 CONSENT_REQUIRED`, `400 UNSUPPORTED_FILE_TYPE`, `400 FILE_TOO_LARGE`
-
-> 결정 필요: 동의 내역을 어디에 저장할지 (지금 엔티티에 필드 없음). 큰 영상은 S3 multipart 업로드가 필요할 수 있음
-
-## 영상 업로드 완료 `초안`
-
-`POST /api/v1/rehearsals/{rehearsalId}/video/complete`
-
-- 권한: 발표자 본인
-- Spring이 S3에서 영상과 비언어 특징 파일이 있는지 확인합니다. 특징 파일이 없어도 완료 처리하고, 분석 때 비언어 지표만 "측정 불가"가 됩니다.
-
-**Request**
-
-```json
-{ "durationMs": 612000 }
-```
-
-**Response** `200`: `Rehearsal` (`video.uploadStatus: READY`)
-
-**Errors**: `409 UPLOAD_NOT_FOUND`
 
 ## 리허설 조회 `초안`
 
@@ -206,4 +159,4 @@ FR-04 채택 시 사용합니다. 자세한 흐름은 `pp-core/docs/architecture
 
 `POST /api/v1/rehearsals/{rehearsalId}/live-session/end`
 
-**Response** `200`: `Rehearsal` + 녹화 영상·특징 파일 업로드 URL (리허설 생성 응답과 같은 형식). 이후 흐름은 업로드와 같습니다.
+**Response** `200`: `Rehearsal` + 녹화 영상·특징 파일 업로드 URL. 녹화·특징 파일을 해당 저장소로 전송합니다.
