@@ -84,6 +84,99 @@ Client는 `error` 값으로 보여 줄 메시지를 고르고, 쿼리를 주소�
 - 이후 로그인에서는 이메일과 이름을 덮어쓰지 않습니다. 사용자가 바꾼 이름을 유지합니다.
 - 로그인했다고 프로젝트 권한이 생기지는 않습니다. 프로젝트 접근은 멤버십으로만 정해집니다([공통 규칙 4](../conventions.md#4-권한)).
 
+## 토큰 `초안`
+
+| 항목 | Access Token | Refresh Token |
+|---|---|---|
+| 형식 | JWT (HS256, `aud=pp-core`) | 추측할 수 없는 임의 문자열 (256비트) |
+| 수명 | 15분 | 마지막 회전부터 14일, 로그인부터 최대 30일 |
+| 전달 | 응답 본문 → 요청의 `Authorization: Bearer` | `HttpOnly` 쿠키 |
+| Client 보관 | 메모리 | 브라우저 쿠키 (스크립트에서 읽을 수 없음) |
+| 서버 저장 | 저장하지 않음 | 해시만 저장 |
+| 무효화 | 만료될 때까지 유효 | 로그아웃·재사용 감지·만료 시 폐기 |
+
+- Access Token 서명 키는 Core만 가지며 STT 입장권 서명 키와 다릅니다([internal/live-auth.md](../internal/live-auth.md)).
+- 로그아웃해도 이미 발급한 Access Token은 만료(최대 15분)까지 유효합니다. 수명을 짧게 두어 이 위험을 줄입니다.
+- 로그인부터 30일이 지나면 Google로 다시 로그인합니다.
+
+### Refresh Token 쿠키
+
+```http
+Set-Cookie: pp_refresh={token}; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=1209600
+```
+
+- `Path=/api/v1/auth`이므로 재발급·로그아웃 요청에만 실리고 다른 API에는 실리지 않습니다.
+- `SameSite=Strict`이므로 다른 사이트에서 시작한 요청에는 실리지 않습니다. 콜백 응답이 설정한 쿠키는 그 뒤 같은 사이트 페이지의 `fetch`에 실립니다.
+- 로컬(`http://127.0.0.1:5173`)은 HTTP이므로 `Secure`만 끕니다(Core 설정값). 나머지 속성은 운영과 같습니다.
+
+### 회전과 재사용 감지
+
+- 재발급할 때마다 Refresh Token을 새로 발급하고 이전 토큰은 사용 처리합니다.
+- 한 번의 로그인에서 이어지는 토큰들은 같은 계열(family)입니다.
+- 이미 사용 처리된 토큰이 다시 오면 탈취로 보고 그 계열 전체를 폐기합니다(`REFRESH_REUSED`). 그 브라우저는 다시 로그인해야 합니다. 다른 브라우저의 로그인(다른 계열)은 영향을 받지 않습니다.
+- 서버는 직전 토큰의 유예 시간을 두지 않습니다. 같은 브라우저의 여러 탭이 동시에 재발급하는 경우는 Client가 직렬화해서 막습니다(아래 Client 규칙).
+- 재발급 응답을 받지 못하면(네트워크 단절) 브라우저에 이전 토큰이 남아 다음 재발급이 재사용으로 처리됩니다. 이 경우는 다시 로그인하는 것으로 둡니다.
+
+### Client 재발급 규칙
+
+- 재발급 요청은 한 번에 하나만 보냅니다.
+  - 같은 탭: 진행 중인 재발급이 있으면 새로 보내지 않고 그 결과를 같이 기다립니다.
+  - 여러 탭: Web Locks API(`navigator.locks.request('pp-auth-refresh', ...)`)로 순서대로 보냅니다. 잠금을 얻은 뒤에 보내므로 앞 탭이 회전한 새 쿠키가 실립니다.
+- Access Token 만료 1분 전에 미리 재발급합니다.
+- API가 `401`을 주면 한 번 재발급한 뒤 원래 요청을 다시 보냅니다. 재발급도 실패하면 로그인 화면으로 갑니다.
+- 실시간 상태 SSE는 다시 연결할 때 그 시점의 Access Token을 씁니다.
+
+## 토큰 재발급 `초안`
+
+`POST /api/v1/auth/refresh`
+
+- 권한: Refresh Token 쿠키
+- 설명: 쿠키의 Refresh Token을 검증해 새 Access Token을 주고 Refresh Token을 회전합니다. 본문은 보내지 않습니다.
+- `Origin` 헤더가 Client origin과 정확히 같아야 합니다(CSRF 방어). 같은 origin의 `fetch` POST에는 브라우저가 `Origin`을 붙입니다.
+
+**Response** `200` + 새 Refresh Token `Set-Cookie`
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "tokenType": "Bearer",
+  "expiresAt": "2026-11-25T03:15:00Z",
+  "user": {
+    "id": 1,
+    "email": "jimin@example.com",
+    "displayName": "김지민"
+  }
+}
+```
+
+- 현재 개발 로그인 응답의 필드(`accessToken`, `expiresAt`, `user`)에 `tokenType`을 더한 형식입니다.
+
+**Errors**: `401`이면 쿠키를 지우는 `Set-Cookie`(`Max-Age=0`)를 함께 보냅니다.
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 401 | `REFRESH_REQUIRED` | 쿠키 없음 |
+| 401 | `REFRESH_INVALID` | 모르는 토큰, 만료, 폐기된 계열, 로그인 후 30일 초과 |
+| 401 | `REFRESH_REUSED` | 이미 사용한 토큰이 다시 옴. 계열 전체를 폐기함 |
+| 403 | `ORIGIN_NOT_ALLOWED` | `Origin` 없음 또는 불일치 |
+
+Client는 `401`이면 모두 로그인 화면으로 갑니다. `REFRESH_REUSED`이면 "보안을 위해 로그아웃되었습니다. 다시 로그인해 주세요."처럼 이유를 알립니다.
+
+## 로그아웃 `초안`
+
+`POST /api/v1/auth/logout`
+
+- 권한: Refresh Token 쿠키 (없어도 됨)
+- 설명: 쿠키가 가리키는 계열을 폐기하고 쿠키를 지웁니다. 쿠키가 없거나 이미 폐기됐어도 `204`입니다.
+- `Origin` 검사는 재발급과 같습니다.
+
+**Response** `204` + 쿠키 삭제 `Set-Cookie`(`Max-Age=0`)
+
+- Client는 메모리의 Access Token을 지우고 로그인 화면으로 갑니다.
+- 같은 브라우저의 다른 탭은 다음 재발급에서 `401`을 받고 로그인 화면으로 갑니다. 바로 이동시키려면 `BroadcastChannel`로 로그아웃을 알립니다.
+
+**Errors**: `403 ORIGIN_NOT_ALLOWED`
+
 ## 내 정보 `초안`
 
 `GET /api/v1/users/me`
