@@ -42,6 +42,58 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 
 애플리케이션 클래스를 바꾸면 Vite HMR만으로 기존 클래스 인스턴스가 교체되지 않을 수 있으므로, 입력을 종료·저장한 후 페이지를 새로고침한다. Core 클래스 빌드 중에는 devtools 재시작으로 일시적인 API 실패가 생길 수 있다.
 
+## Google 로그인 로컬 시험
+
+상태: 계약([api/auth.md](../api/auth.md))만 정한 단계다. [Core #71](https://github.com/Pitch-Pulse/pp-core/issues/71)과 [Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46)이 머지된 뒤 사용한다. 아래 환경 변수 이름은 `초안`이며 구현에서 확정한다.
+
+로컬에서도 운영과 같은 흐름(Google 로그인 → 콜백 → Refresh Token 쿠키 → 재발급)을 거친다. 운영과 다른 값은 아래뿐이다.
+
+| 항목 | 운영 | 로컬 |
+|---|---|---|
+| Client origin | `https://pitch-pulse.kr` | `http://127.0.0.1:5173` |
+| Google redirect URI | `https://pitch-pulse.kr/api/v1/auth/login/oauth2/code/google` | `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google` |
+| 쿠키 `Secure` | 켬 | 끔 |
+| Google OAuth 클라이언트 | 운영용 | 로컬용 |
+| 개발 로그인 | 사용 불가(켜면 시작 실패) | 사용 가능 |
+
+1. Google Cloud Console에서 로컬용 OAuth 클라이언트(웹 애플리케이션)를 만들고 승인된 리디렉션 URI에 `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google`을 등록한다. Google은 루프백 주소에 한해 `http`와 IP 주소를 허용한다.
+2. OAuth 동의 화면이 테스트 상태이면 로그인할 팀원 계정을 테스트 사용자로 추가한다.
+3. pp-core `.env`에 아래 값을 넣는다. secret은 커밋하지 않는다.
+
+   ```dotenv
+   PP_AUTH_GOOGLE_CLIENT_ID=
+   PP_AUTH_GOOGLE_CLIENT_SECRET=
+   PP_AUTH_GOOGLE_REDIRECT_URI=http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google
+   # Access Token 서명 키. 32자 이상, PP_LIVE_SIGNING_KEY(STT 입장권 키)와 다른 값
+   PP_AUTH_TOKEN_SIGNING_KEY=
+   PP_AUTH_COOKIE_SECURE=false
+   PP_LIVE_ALLOWED_ORIGIN=http://127.0.0.1:5173
+   ```
+
+4. Core(`./gradlew bootRun`)와 Client(`npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`)를 실행한다. Vite의 `/api` 프록시가 로그인 경로(`/api/v1/auth/**`)도 Core로 넘기므로 프록시 설정은 바꾸지 않는다. `changeOrigin: false`라서 Core에 `Origin`·`Host`가 `127.0.0.1:5173`으로 전달된다.
+5. 브라우저에서 `http://127.0.0.1:5173/login`을 열고 확인한다.
+   - Google 로그인 후 프로젝트 목록(또는 `returnTo` 경로)으로 돌아온다.
+   - 새로고침해도 로그인이 유지된다(재발급).
+   - 개발자 도구에서 `pp_refresh` 쿠키가 `HttpOnly`, `Path=/api/v1/auth`이고 `sessionStorage`·`localStorage`에 토큰이 없다.
+   - 두 탭을 열어 둔 채 15분 이상 지나도 로그아웃되지 않는다.
+   - 로그아웃 후 새로고침하면 로그인 화면이 나온다.
+
+자주 나는 문제:
+
+| 증상 | 원인 |
+|---|---|
+| Google `redirect_uri_mismatch` | 등록한 URI와 `PP_AUTH_GOOGLE_REDIRECT_URI`가 scheme·host·port·path까지 같지 않음 |
+| Google "액세스 차단됨" | 동의 화면이 테스트 상태인데 테스트 사용자로 등록하지 않은 계정 |
+| 로그인 후 `/login?error=OAUTH_FAILED` | `localhost`로 시작했는데 `127.0.0.1`로 돌아와 인가 요청 쿠키가 실리지 않음 |
+| 재발급 `403 ORIGIN_NOT_ALLOWED` | `localhost:5173`으로 열었거나 `PP_LIVE_ALLOWED_ORIGIN`이 Client 주소와 다름 |
+| 새로고침하면 로그인이 풀림 | `PP_AUTH_COOKIE_SECURE`가 켜져 있어 브라우저(Safari 등)가 HTTP에서 쿠키를 저장하지 않음 |
+
+Google 없이 시험할 때:
+
+- 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`(`local` 프로필에서만)와 Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. [Core #70](https://github.com/Pitch-Pulse/pp-core/issues/70) 이후에는 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다.
+- 자동 테스트: Core 테스트는 Google을 호출하지 않고 OIDC 응답을 모의한다. Client 테스트는 API fixture를 쓴다.
+- `tools/local-env.py`의 `PP_AUTH_*` 생성은 [Core #69](https://github.com/Pitch-Pulse/pp-core/issues/69)와 함께 반영한다. 그 전까지는 위 값을 직접 넣는다.
+
 ## 실행 환경의 현재 한계
 
 2026-11-29 에이전트 환경에서 OCR init-db/worker의 PostgreSQL loopback이 `Operation not permitted`로 차단됐다. 로컬 Playwright 서버 실행도 같은 제한이 있었지만, 이후 GitHub CI에서는 인증/워크스페이스 20개와 리허설 18개가 통과했다. 이 CI는 API 계약 fixture와 실제 비전 모델 smoke를 포함하며 실제 OCR→LLM→최종 질문 TTS 서비스 전체 E2E는 별도다. native Chrome에서 실제 생성 음성 입력·Spring 저장·영상/로그 저장·MP4 구간 탐색·SSE를 확인했고, OCR 모델 자체 추론과 TTS 합성은 별도로 확인했다. 다음 실행 환경·검증 순서는 [후속 계획](../next-steps.md)을 따른다.
