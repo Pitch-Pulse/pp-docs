@@ -57,7 +57,7 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 | 개발 로그인 | 사용 불가(켜면 시작 실패) | `local` 프로필에서 사용 가능 |
 
 1. Google Cloud Console에서 로컬용 OAuth 클라이언트(웹 애플리케이션)를 만들고 승인된 리디렉션 URI에 `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google`을 등록한다. Google은 루프백 주소에 한해 `http`와 IP 주소를 허용한다.
-2. OAuth 동의 화면이 테스트 상태이면 로그인할 팀원 계정을 테스트 사용자로 추가한다.
+2. Audience가 External이면 `openid email profile`만 요청하는 현재 로그인은 Testing 상태에서도 테스트 사용자 등록 없이 사용할 수 있다. [Google Auth Platform 문서](https://support.google.com/cloud/answer/15549945?hl=ko#publishing-status)
 3. `python3 pp-docs/tools/local-env.py`를 실행하면 아래 값 중 Google client ID·secret을 뺀 나머지가 pp-core `.env`에 채워진다. Google 두 값은 직접 넣는다. secret은 커밋하지 않는다.
 
    ```dotenv
@@ -83,7 +83,7 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 | 증상 | 원인 |
 |---|---|
 | Google `redirect_uri_mismatch` | 등록한 URI와 `PP_AUTH_GOOGLE_REDIRECT_URI`가 scheme·host·port·path까지 같지 않음 |
-| Google "액세스 차단됨" | 동의 화면이 테스트 상태인데 테스트 사용자로 등록하지 않은 계정 |
+| Google "액세스 차단됨" | 화면의 오류 코드를 확인한다. `org_internal`은 Google Cloud 프로젝트의 Audience가 Internal인데 조직 외 계정으로 로그인할 때 발생한다. Google Workspace 관리자의 앱 접근 제한도 확인한다. |
 | 로그인 후 `/login?error=OAUTH_FAILED` | `localhost`로 시작했는데 `127.0.0.1`로 돌아와 인가 요청 쿠키가 실리지 않음 |
 | 재발급 `403 ORIGIN_NOT_ALLOWED` | `localhost:5173`으로 열었거나 `PP_LIVE_ALLOWED_ORIGIN`이 Client 주소와 다름 |
 | 새로고침하면 로그인이 풀림 | `PP_AUTH_COOKIE_SECURE`가 켜져 있어 브라우저(Safari 등)가 HTTP에서 쿠키를 저장하지 않음 |
