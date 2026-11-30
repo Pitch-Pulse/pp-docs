@@ -44,7 +44,7 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 
 ## Google 로그인 로컬 시험
 
-상태: 계약([api/auth.md](../api/auth.md))만 정한 단계다. [Core #71](https://github.com/Pitch-Pulse/pp-core/issues/71)과 [Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46)이 머지된 뒤 사용한다. 아래 환경 변수 이름은 `초안`이며 구현에서 확정한다.
+구현: [api/auth.md](../api/auth.md), [Core #71](https://github.com/Pitch-Pulse/pp-core/issues/71), [Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46). 설정 전체는 [live-auth.md](live-auth.md#설정)를 본다.
 
 로컬에서도 운영과 같은 흐름(Google 로그인 → 콜백 → Refresh Token 쿠키 → 재발급)을 거친다. 운영과 다른 값은 아래뿐이다.
 
@@ -54,11 +54,11 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 | Google redirect URI | `https://pitch-pulse.kr/api/v1/auth/login/oauth2/code/google` | `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google` |
 | 쿠키 `Secure` | 켬 | 끔 |
 | Google OAuth 클라이언트 | 운영용 | 로컬용 |
-| 개발 로그인 | 사용 불가(켜면 시작 실패) | 사용 가능 |
+| 개발 로그인 | 사용 불가(켜면 시작 실패) | `local` 프로필에서 사용 가능 |
 
 1. Google Cloud Console에서 로컬용 OAuth 클라이언트(웹 애플리케이션)를 만들고 승인된 리디렉션 URI에 `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google`을 등록한다. Google은 루프백 주소에 한해 `http`와 IP 주소를 허용한다.
 2. OAuth 동의 화면이 테스트 상태이면 로그인할 팀원 계정을 테스트 사용자로 추가한다.
-3. pp-core `.env`에 아래 값을 넣는다. secret은 커밋하지 않는다.
+3. `python3 pp-docs/tools/local-env.py`를 실행하면 아래 값 중 Google client ID·secret을 뺀 나머지가 pp-core `.env`에 채워진다. Google 두 값은 직접 넣는다. secret은 커밋하지 않는다.
 
    ```dotenv
    PP_AUTH_GOOGLE_CLIENT_ID=
@@ -90,9 +90,10 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 
 Google 없이 시험할 때:
 
-- 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`(`local` 프로필에서만)와 Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. [Core #70](https://github.com/Pitch-Pulse/pp-core/issues/70) 이후에는 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다.
+- 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`와 `SPRING_PROFILES_ACTIVE=local`(다른 프로필이면 시작 실패), Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다. Google client ID가 비어 있으면 "Google로 로그인"은 `/login?error=OAUTH_FAILED`로 돌아온다.
 - 자동 테스트: Core 테스트는 Google을 호출하지 않고 OIDC 응답을 모의한다. Client 테스트는 API fixture를 쓴다.
-- `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만든다. pp-stt에는 입장권 키만 넣는다. Google client ID·secret과 redirect URI는 직접 넣는다.
+- `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만들고, `PP_AUTH_COOKIE_SECURE=false`와 로컬 `PP_AUTH_GOOGLE_REDIRECT_URI`를 채운다. pp-stt에는 입장권 키만 넣는다.
+- 확인 기록(2026-11-30): 로컬 Core(PostgreSQL)와 Vite 개발 서버에서 개발 로그인 → `pp_refresh` 쿠키(HttpOnly, SameSite=Strict, Path=/api/v1/auth) → 새로고침 유지 → 프로젝트 생성 → 로그아웃 후 쿠키 삭제를 확인했다. Google 시작 리다이렉트(고정 redirect URI, `pp_login` SameSite=Lax)는 가짜 client ID로 확인했다. 실제 Google 계정 로그인은 OAuth 클라이언트를 만든 뒤 위 절차로 확인해야 한다.
 
 ## 실행 환경의 현재 한계
 

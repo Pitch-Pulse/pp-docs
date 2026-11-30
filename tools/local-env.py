@@ -59,6 +59,9 @@ def main():
     write_missing("pp-core/.env", {
         "SPRING_PROFILES_ACTIVE": "local", "PP_CORE_PORT": "18080", "PP_LIVE_ENABLED": "true",
         "PP_LIVE_DEVELOPMENT_LOGIN": "true", "PP_LIVE_SIGNING_KEY": signing, "PP_AUTH_TOKEN_SIGNING_KEY": access,
+        # Local HTTP: the refresh/login cookies cannot be Secure. Google client ID/secret are entered by hand.
+        "PP_AUTH_COOKIE_SECURE": "false",
+        "PP_AUTH_GOOGLE_REDIRECT_URI": "http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google",
         "PP_LIVE_INTERNAL_TOKEN": internal, "PP_LIVE_ALLOWED_ORIGIN": "http://127.0.0.1:5173",
         "PP_LIVE_STT_WS_URL": "ws://127.0.0.1:8001/ws/live",
         "PP_LIVE_TTS_BASE_URL": "http://127.0.0.1:8002", "PP_LIVE_TTS_TOKEN": tts_token,

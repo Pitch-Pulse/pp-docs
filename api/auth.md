@@ -4,7 +4,7 @@ Google 계정으로 로그인합니다. 로그인은 pp-core가 Spring Security 
 
 관련 작업: [pp-docs#15](https://github.com/Pitch-Pulse/pp-docs/issues/15), 구현 [Core #68](https://github.com/Pitch-Pulse/pp-core/issues/68)·[#69](https://github.com/Pitch-Pulse/pp-core/issues/69)·[#70](https://github.com/Pitch-Pulse/pp-core/issues/70)·[#71](https://github.com/Pitch-Pulse/pp-core/issues/71)·[#72](https://github.com/Pitch-Pulse/pp-core/issues/72), [Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46).
 
-> 현재 구현된 로그인은 로컬 개발 로그인(`POST /api/v1/live/dev/session`)뿐입니다([internal/live-auth.md](../internal/live-auth.md)). 아래 계약은 `확정`이며 구현되면 각 절을 `구현`으로 바꿉니다. 내 정보 수정은 이번 범위 밖이라 `초안`으로 둡니다.
+> 아래 계약은 `구현`되었습니다. 내 정보 수정은 범위 밖이라 `초안`입니다. Core 구조·설정은 [internal/live-auth.md](../internal/live-auth.md), 로컬에서 시험하는 방법은 [internal/local-development.md](../internal/local-development.md#google-로그인-로컬-시험)를 봅니다. 개발 로그인(`POST /api/v1/live/dev/session`)은 `local`·`test` 프로필에서만 켜집니다.
 
 ## 환경별 주소
 
@@ -36,7 +36,7 @@ Google 계정으로 로그인합니다. 로그인은 pp-core가 Spring Security 
 - Access Token은 응답 본문으로만 받고 Client 메모리에만 둡니다. URL, `localStorage`, `sessionStorage`에 넣지 않습니다.
 - 앱을 처음 열거나 새로고침하면 Client는 3번부터 시작합니다. 실패하면 로그인 화면을 보여 줍니다.
 
-## 로그인 시작 `확정`
+## 로그인 시작 `구현`
 
 `GET /api/v1/auth/oauth2/authorization/google`
 
@@ -51,7 +51,7 @@ Google 계정으로 로그인합니다. 로그인은 pp-core가 Spring Security 
 - 인가 요청 상태(`state`, `nonce`, `returnTo`)는 로그인하는 동안만 Core가 보관합니다. 이 상태를 가리키는 쿠키는 `HttpOnly; SameSite=Lax`이고 운영에서는 `Secure`를 붙입니다. Google에서 돌아오는 이동은 다른 사이트에서 시작된 이동이므로 `Strict`이면 쿠키가 실리지 않아 로그인이 실패합니다.
 - `/api/v1/**`의 다른 API는 세션을 만들지 않습니다(`STATELESS`).
 
-## Google 콜백 `확정`
+## Google 콜백 `구현`
 
 `GET /api/v1/auth/login/oauth2/code/google`
 
@@ -84,7 +84,7 @@ Client는 `error` 값으로 보여 줄 메시지를 고르고, 쿼리를 주소�
 - 이후 로그인에서는 이메일과 이름을 덮어쓰지 않습니다. 사용자가 바꾼 이름을 유지합니다.
 - 로그인했다고 프로젝트 권한이 생기지는 않습니다. 프로젝트 접근은 멤버십으로만 정해집니다([공통 규칙 4](../conventions.md#4-권한)).
 
-## 토큰 `확정`
+## 토큰 `구현`
 
 | 항목 | Access Token | Refresh Token |
 |---|---|---|
@@ -126,7 +126,7 @@ Set-Cookie: pp_refresh={token}; Path=/api/v1/auth; HttpOnly; Secure; SameSite=St
 - API가 `401`을 주면 한 번 재발급한 뒤 원래 요청을 다시 보냅니다. 재발급도 실패하면 로그인 화면으로 갑니다.
 - 실시간 상태 SSE는 다시 연결할 때 그 시점의 Access Token을 씁니다.
 
-## 토큰 재발급 `확정`
+## 토큰 재발급 `구현`
 
 `POST /api/v1/auth/refresh`
 
@@ -162,7 +162,7 @@ Set-Cookie: pp_refresh={token}; Path=/api/v1/auth; HttpOnly; Secure; SameSite=St
 
 Client는 `401`이면 모두 로그인 화면으로 갑니다. `REFRESH_REUSED`이면 "보안을 위해 로그아웃되었습니다. 다시 로그인해 주세요."처럼 이유를 알립니다.
 
-## 로그아웃 `확정`
+## 로그아웃 `구현`
 
 `POST /api/v1/auth/logout`
 
@@ -177,7 +177,7 @@ Client는 `401`이면 모두 로그인 화면으로 갑니다. `REFRESH_REUSED`�
 
 **Errors**: `403 ORIGIN_NOT_ALLOWED`
 
-## 내 정보 `확정`
+## 내 정보 `구현`
 
 `GET /api/v1/users/me`
 
@@ -194,7 +194,7 @@ Client는 `401`이면 모두 로그인 화면으로 갑니다. `REFRESH_REUSED`�
 }
 ```
 
-- 현재 구현된 `GET /api/v1/live/me`(`id`, `email`, `displayName`)는 Client가 이 경로로 옮길 때까지([Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46)) 유지하고, 그 뒤 제거합니다.
+- Client는 이 경로를 씁니다([Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46)). 이전 경로 `GET /api/v1/live/me`(`id`, `email`, `displayName`)는 호환용으로 남아 있으며, 새 코드는 쓰지 않습니다.
 
 ## 내 정보 수정 `초안`
 
