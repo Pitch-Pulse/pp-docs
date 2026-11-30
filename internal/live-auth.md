@@ -1,6 +1,6 @@
 # 실시간 API 인증
 
-기능은 `pp.live.enabled=true`로 켭니다. 기본값은 꺼짐입니다. `pp.live.signing-key`는 32자 이상, `pp.live.internal-token`은 24자 이상이어야 합니다. 실제 값은 환경 설정에만 보관합니다.
+기능은 `pp.live.enabled=true`로 켭니다. 기본값은 꺼짐입니다. `pp.auth.token-signing-key`와 `pp.live.signing-key`는 각각 32자 이상이고 서로 달라야 하며, `pp.live.internal-token`은 24자 이상이어야 합니다. 조건이 맞지 않으면 Core가 시작하지 않습니다. 실제 값은 환경 설정에만 보관합니다.
 
 ## 개발 로그인
 
@@ -20,6 +20,19 @@
 
 STT 입장권 발급·재발급, 세션 제어와 자산 저장은 발표자 소유권을 확인합니다. 세션 상태·저장 지점은 [live-protocol.md](live-protocol.md), 질문·자산·SSE는 [live-artifacts.md](live-artifacts.md)를 따릅니다.
 
+## 서명 키
+
+[Core #69](https://github.com/Pitch-Pulse/pp-core/issues/69)에서 Access Token과 STT 입장권의 서명 키를 나눴습니다.
+
+| 키 | 환경 변수 | 쓰는 곳 | 가진 곳 |
+|---|---|---|---|
+| `pp.auth.token-signing-key` | `PP_AUTH_TOKEN_SIGNING_KEY` | Access Token(`aud=pp-core`) 발급·검증 | Core만 |
+| `pp.live.signing-key` | `PP_LIVE_SIGNING_KEY` | STT 입장권(`aud=pp-stt`) 발급 | Core, pp-stt(`PP_STT_LIVE_SIGNING_KEY`) |
+
+- `aud`는 서명된 내용 안의 값이라, 키를 가진 쪽은 어느 audience로든 토큰을 만들 수 있습니다. 키를 나눠 STT 서버에서 입장권 키가 노출돼도 Core Access Token을 만들 수 없게 합니다.
+- pp-stt의 설정 이름과 코드는 바뀌지 않았습니다.
+- 키를 바꾸면 이전에 발급한 Access Token은 모두 무효가 되어 다시 로그인해야 합니다.
+
 ## Google 로그인 전환 `초안`
 
 [api/auth.md](../api/auth.md)의 Google 로그인을 붙이면서 아래를 바꿉니다. 위 절들은 현재 구현된 동작입니다.
@@ -27,18 +40,9 @@ STT 입장권 발급·재발급, 세션 제어와 자산 저장은 발표자 소
 | 항목 | 현재 구현 | 전환 후 | 이슈 |
 |---|---|---|---|
 | 인증 처리 | `LiveWebConfig`의 `HandlerInterceptor` | Spring Security `SecurityFilterChain`. 401/403 응답 형식은 그대로 | [Core #68](https://github.com/Pitch-Pulse/pp-core/issues/68) |
-| 서명 키 | `pp.live.signing-key` 하나로 Access Token과 STT 입장권을 모두 서명 | Access Token은 `pp.auth.token-signing-key`(Core만 보유), 입장권은 `pp.live.signing-key` | [Core #69](https://github.com/Pitch-Pulse/pp-core/issues/69) |
 | Access Token | 8시간, Client `sessionStorage` 보관 | 15분, Client 메모리 보관. Refresh Token 쿠키로 재발급 | [Core #70](https://github.com/Pitch-Pulse/pp-core/issues/70), [Client #46](https://github.com/Pitch-Pulse/pp-client/issues/46) |
 | 로그인 | 개발 로그인(설정으로 어느 프로필에서나 켤 수 있음) | Google 로그인. 개발 로그인은 `local` 프로필에서만 | [Core #71](https://github.com/Pitch-Pulse/pp-core/issues/71) |
 | 프로젝트 권한 | 인터셉터의 URL 정규식 + 컨트롤러의 `LiveAccess` 호출 | 메서드 단위 인가(`@PreAuthorize`). `X-User-Id`는 무시 | [Core #72](https://github.com/Pitch-Pulse/pp-core/issues/72) |
-
-### 서명 키 분리
-
-- 지금은 STT가 입장권 검증용으로 가진 키로 `aud=pp-core` Access Token도 만들 수 있습니다. `aud`는 토큰 안에 든 값이라 서명 키를 가진 쪽이 마음대로 정할 수 있기 때문입니다. STT는 별도 클라우드의 GPU 서버에서 실행하므로 키를 나눕니다.
-- `pp.auth.token-signing-key`: Access Token 발급·검증에 씁니다. Core만 가집니다. 32자 이상.
-- `pp.live.signing-key`: STT 입장권 발급에만 씁니다. STT의 `PP_STT_LIVE_SIGNING_KEY`와 같은 값입니다. 32자 이상.
-- 두 키가 같거나 하나라도 짧으면 Core가 시작하지 않습니다. pp-stt의 설정 이름과 코드는 바뀌지 않습니다.
-- 적용하면 이전에 발급한 Access Token은 모두 무효가 되어 다시 로그인해야 합니다.
 
 ### 필터 체인
 
@@ -54,7 +58,7 @@ STT 입장권 발급·재발급, 세션 제어와 자산 저장은 발표자 소
 
 ### 설정
 
-이름은 `초안`이며 구현에서 확정합니다. 로컬 값은 [local-development.md](local-development.md#google-로그인-로컬-시험)를 봅니다.
+`pp.auth.token-signing-key`는 구현됐고, 나머지 이름은 `초안`이며 구현에서 확정합니다. 로컬 값은 [local-development.md](local-development.md#google-로그인-로컬-시험)를 봅니다.
 
 | 속성 | 환경 변수 | 운영 값·기본값 |
 |---|---|---|
