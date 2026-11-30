@@ -1,14 +1,16 @@
 # 자료 기반 Q&A와 실시간 리허설 통합 아키텍처 검토안
 
-기준일: 2026-11-29. 상태: Draft 개발 브랜치에 반영한 아키텍처와 남은 검증. 실제 완료 범위는 [개발 현황](development-status.md)을 따른다.
+기준일: 2026-11-30. 상태: main에 반영한 연결 아키텍처와 남은 검증. 실제 완료 범위는 [개발 현황](development-status.md), 이후 우선순위·완료 기준은 [후속 계획](next-steps.md)을 따른다.
 
 목표는 **세 종류의 자료 업로드 → OCR → LLM Q&A 초안 → 실시간 발표·점수 계산·LLM 질문 수정 → 발표 종료 후 최종 질문 TTS → 클라이언트 질문 재생**입니다. 발표 영상도 저장하고 다시 재생합니다.
 
 실시간 LLM 질문 수정은 이번 범위에 포함합니다. 점수 계산은 Spring이 맡고, STT는 전사·어절·태그를 제공합니다. 통합 리포트 생성, CI/CD와 운영 배포는 후순위로 둡니다. 현재 다시 보기는 H.264/AAC MP4 faststart와 HTTP Range를 사용합니다. HLS/ABR은 후속으로 둡니다.
 
+도식과 역할 표에는 목표 책임도 포함되어 있습니다. 현재 Spring 평가는 임시 시선 점수(`development-gaze-v1`)와 발화 속도·RMS·클리핑 등의 사실 지표이며, 전체 평가 규칙·코칭·운율 측정의 구현·검증 범위는 [후속 계획](next-steps.md)에서 구분합니다.
+
 ## 1. 전체 흐름
 
-아래 흐름의 실행 경로를 개발 브랜치에 연결했다. 전체 문서·LLM E2E 검증은 남아 있으며 [현재 계약](internal/live-artifacts.md)과 [검증 기록](development-status.md)을 함께 확인한다.
+아래 흐름의 실행 경로를 main에 연결했다. 전체 문서·LLM E2E 검증은 남아 있으며 [현재 계약](internal/live-artifacts.md)과 [검증 기록](development-status.md)을 함께 확인한다.
 
 ```mermaid
 flowchart TB

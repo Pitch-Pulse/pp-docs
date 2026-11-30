@@ -44,6 +44,6 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 
 ## 실행 환경의 현재 한계
 
-2026-11-29 에이전트 환경에서 OCR init-db/worker의 PostgreSQL loopback이 `Operation not permitted`로 차단됐다. 같은 이유로 Playwright가 로컬 서버를 여는 자동 실행도 완료하지 못했다. 권한 제한을 우회하지 않았으며 해당 검증을 통과했다고 기록하지 않는다. native Chrome에서 실제 생성 음성 입력·Spring 저장·영상/로그 저장·MP4 구간 탐색·SSE는 확인했다. OCR 모델 자체 추론과 TTS 합성은 별도 실행으로 확인했다.
+2026-11-29 에이전트 환경에서 OCR init-db/worker의 PostgreSQL loopback이 `Operation not permitted`로 차단됐다. 로컬 Playwright 서버 실행도 같은 제한이 있었지만, 이후 GitHub CI에서는 인증/워크스페이스 20개와 리허설 18개가 통과했다. 이 CI는 API 계약 fixture와 실제 비전 모델 smoke를 포함하며 실제 OCR→LLM→최종 질문 TTS 서비스 전체 E2E는 별도다. native Chrome에서 실제 생성 음성 입력·Spring 저장·영상/로그 저장·MP4 구간 탐색·SSE를 확인했고, OCR 모델 자체 추론과 TTS 합성은 별도로 확인했다. 다음 실행 환경·검증 순서는 [후속 계획](../next-steps.md)을 따른다.
 
 기본 클라이언트 진입은 `/` 또는 `/projects`다. 로그인→실제 프로젝트→자료→예상 질문→리허설→저장 기록을 같은 프로젝트 ID와 URL로 사용한다. 기존 목업·로컬 비전 확인은 `/preview/*`에서만 사용하며 실제 서비스 연결과 구분한다.
