@@ -1,5 +1,7 @@
 # 리허설 · 영상
 
+현재 구현 범위와 로컬 E2E 우선순위는 [개발 현황과 실시간 리허설 구현 계획](../development-status.md)을 참고합니다.
+
 리허설은 영상 업로드(`UPLOAD`) 또는 실시간 녹화(`LIVE`)로 만듭니다. 영상과 비언어 특징 파일은 브라우저가 S3에 직접 올립니다.
 
 관련 엔티티: `Rehearsal`, `Video` (pp-core `domain/rehearsal`)
