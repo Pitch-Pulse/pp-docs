@@ -4,7 +4,7 @@ RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트�
 
 관련 코드: pp-core `domain/project` (`ProjectDocument`, `DocumentExtraction`, `DocumentPage`, `DocumentService`, `DocumentController`)
 
-> 인증이 아직 없어서, 업로드한 사용자는 임시로 `X-User-Id` 헤더로 받습니다(없으면 `401 UNAUTHORIZED`). 프로젝트 권한 검사도 인증 구현 후 추가합니다.
+> 업로드한 사용자는 Access Token의 사용자입니다. 자료 API는 프로젝트 권한(PRESENTER 쓰기, REVIEWER 읽기)을 검사합니다([internal/live-auth.md](../internal/live-auth.md#권한)). 로그인 기능이 꺼진 환경에서만 임시 `X-User-Id` 헤더로 업로더를 받습니다.
 
 ## 흐름
 
@@ -87,7 +87,7 @@ RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트�
 
 `POST /api/v1/projects/{projectId}/documents`
 
-- 권한: `PRESENTER`(인증 구현 후). 지금은 `X-User-Id` 헤더 필수
+- 권한: 프로젝트 쓰기(생성자·`PRESENTER`)
 - 파일 없이 글만 등록할 때(제안 전략 직접 입력)는 `file` 대신 `textContent`를 보냅니다. 이 경우 바로 `ACTIVE`·`READY`입니다.
 - 활성 자료가 이미 있는 종류(경쟁사 제외)는 `replacesDocumentId`로 교체해야 합니다.
 - 끝내지 않은 이전 교체 시도가 있으면 지우고 새로 시작합니다.
@@ -152,7 +152,8 @@ RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트�
 | 400 | `INVALID_REQUEST` | 입력 검증 실패(`errors`에 필드별 사유) |
 | 400 | `UNSUPPORTED_FILE_TYPE` | pdf·pptx가 아님 |
 | 400 | `FILE_TOO_LARGE` | 최대 크기 초과 |
-| 401 | `UNAUTHORIZED` | `X-User-Id` 없음 |
+| 401 | `UNAUTHORIZED` | 로그인하지 않음 |
+| 403 | `FORBIDDEN` | 프로젝트 쓰기 권한 없음(`REVIEWER`, 비멤버, 탈퇴 멤버) |
 | 404 | `PROJECT_NOT_FOUND` / `USER_NOT_FOUND` / `DOCUMENT_NOT_FOUND` | 대상 없음(교체할 자료 포함) |
 | 409 | `DOCUMENT_ALREADY_EXISTS` | 같은 종류의 활성 자료가 있는데 `replacesDocumentId` 없음 |
 | 409 | `DOCUMENT_NOT_ACTIVE` | 교체할 자료가 활성 상태가 아님 |
