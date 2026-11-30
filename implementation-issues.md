@@ -58,6 +58,10 @@
 
 [개발 현황](development-status.md) · [통합 아키텍처](integration-architecture.md)
 
+## 기본 워크스페이스 연결 보완
+
+- [Client #37](https://github.com/Pitch-Pulse/pp-client/issues/37) · [PR #38](https://github.com/Pitch-Pulse/pp-client/pull/38): 기본 홈·프로젝트·자료·리허설 메뉴의 실제 서비스 연결. 기존 `/live` 전용 연결을 기본 클라이언트 동선으로 반영한다.
+
 ## 현재 Draft PR 색인
 
 선행 PR을 base로 하는 작은 PR들을 순서대로 검토한다. 아래 링크가 main 반영이나 전체 E2E 검증 완료를 뜻하지 않는다. 통합 이슈 Core #44는 not_planned로 닫고 기능별 이슈를 사용한다.
@@ -99,6 +103,7 @@
 | [#34](https://github.com/Pitch-Pulse/pp-client/pull/34) | test: 실제 모델 샘플 리허설과 초기 입력 시계 검증 | `feat/23-live-feature-batches` |
 | [#35](https://github.com/Pitch-Pulse/pp-client/pull/35) | feat: 점수와 질문 SSE 구독 및 REST 상태 복구 | `test/15-live-synthetic-input` |
 | [#36](https://github.com/Pitch-Pulse/pp-client/pull/36) | fix: 최종 전사 저장 확인 후 반복 조회 종료 | `feat/23-live-state-subscription` |
+| [#38](https://github.com/Pitch-Pulse/pp-client/pull/38) | fix: 기본 워크스페이스와 실제 실시간 리허설 흐름 연결 | `fix/13-final-transcript-polling` |
 
 ### pp-stt
 
@@ -133,3 +138,4 @@
 | [#8](https://github.com/Pitch-Pulse/pp-docs/pull/8) | build: 비밀값을 분리한 로컬 설정 도구 제공 | `docs/1-live-auth-contract` |
 | [#9](https://github.com/Pitch-Pulse/pp-docs/pull/9) | docs: 실시간 PCM과 확정 전사 저장 계약 | `docs/1-local-env` |
 | [#10](https://github.com/Pitch-Pulse/pp-docs/pull/10) | docs: 실시간 구현 현황과 질문 측정 저장 계약 갱신 | `docs/1-live-protocol` |
+| [#11](https://github.com/Pitch-Pulse/pp-docs/pull/11) | docs: 기본 워크스페이스 실제 연결과 검증 현황 갱신 | `docs/1-live-implementation-contracts` |
