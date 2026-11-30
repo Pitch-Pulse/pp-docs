@@ -32,7 +32,7 @@ Spring 기본 Jackson 설정이 camelCase이고, 기존 OCR 메시지 계약은 
 - 프로젝트 멤버가 아닌 사람이 프로젝트 리소스에 접근하면 `403 FORBIDDEN`이 나옵니다.
 - 내부 API(`/internal/v1`)는 서비스 간 토큰을 `Authorization: Bearer {internal-token}`으로 보냅니다.
 
-> 현재 구현된 로그인은 로컬 개발 로그인뿐이고 Access Token은 8시간입니다. 위 Google 로그인·재발급은 `초안`이며 [pp-docs#15](https://github.com/Pitch-Pulse/pp-docs/issues/15)와 연결된 구현 이슈에서 반영합니다.
+> 현재 구현된 로그인은 로컬 개발 로그인뿐이고 Access Token은 8시간입니다. 위 Google 로그인·재발급 계약은 `확정`이며 [pp-docs#15](https://github.com/Pitch-Pulse/pp-docs/issues/15)와 연결된 구현 이슈에서 반영합니다.
 
 > 자료 등록 API는 아직 임시 `X-User-Id: {userId}` 헤더를 필수로 받고, 이 값은 토큰 사용자와 같아야 합니다. 메서드 단위 인가로 전환하면([Core #72](https://github.com/Pitch-Pulse/pp-core/issues/72)) 이 헤더는 필요 없고 무시됩니다.
 
