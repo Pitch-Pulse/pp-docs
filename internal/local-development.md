@@ -92,7 +92,7 @@ Google 없이 시험할 때:
 
 - 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`(`local` 프로필에서만)와 Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. [Core #70](https://github.com/Pitch-Pulse/pp-core/issues/70) 이후에는 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다.
 - 자동 테스트: Core 테스트는 Google을 호출하지 않고 OIDC 응답을 모의한다. Client 테스트는 API fixture를 쓴다.
-- `tools/local-env.py`의 `PP_AUTH_*` 생성은 [Core #69](https://github.com/Pitch-Pulse/pp-core/issues/69)와 함께 반영한다. 그 전까지는 위 값을 직접 넣는다.
+- `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만든다. pp-stt에는 입장권 키만 넣는다. Google client ID·secret과 redirect URI는 직접 넣는다.
 
 ## 실행 환경의 현재 한계
 

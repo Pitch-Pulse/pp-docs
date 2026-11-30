@@ -47,6 +47,10 @@ def main():
     infra = read(infra_path)
     core = read(ROOT / "pp-core/.env")
     signing = core.get("PP_LIVE_SIGNING_KEY") or secrets.token_urlsafe(32)
+    # Access tokens use a Core-only key; pp-stt receives only the socket ticket key above.
+    access = core.get("PP_AUTH_TOKEN_SIGNING_KEY") or secrets.token_urlsafe(32)
+    if access == signing:
+        print("pp-core/.env: PP_AUTH_TOKEN_SIGNING_KEY must differ from PP_LIVE_SIGNING_KEY; set a new value")
     internal = core.get("PP_LIVE_INTERNAL_TOKEN") or secrets.token_urlsafe(32)
     stt = read(ROOT / "pp-stt/.env")
     tts = read(ROOT / "pp-tts/.env")
@@ -54,7 +58,7 @@ def main():
     tts_token = tts.get("PP_TTS_API_TOKEN") or secrets.token_urlsafe(32)
     write_missing("pp-core/.env", {
         "SPRING_PROFILES_ACTIVE": "local", "PP_CORE_PORT": "18080", "PP_LIVE_ENABLED": "true",
-        "PP_LIVE_DEVELOPMENT_LOGIN": "true", "PP_LIVE_SIGNING_KEY": signing,
+        "PP_LIVE_DEVELOPMENT_LOGIN": "true", "PP_LIVE_SIGNING_KEY": signing, "PP_AUTH_TOKEN_SIGNING_KEY": access,
         "PP_LIVE_INTERNAL_TOKEN": internal, "PP_LIVE_ALLOWED_ORIGIN": "http://127.0.0.1:5173",
         "PP_LIVE_STT_WS_URL": "ws://127.0.0.1:8001/ws/live",
         "PP_LIVE_TTS_BASE_URL": "http://127.0.0.1:8002", "PP_LIVE_TTS_TOKEN": tts_token,
