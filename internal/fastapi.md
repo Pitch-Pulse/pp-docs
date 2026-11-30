@@ -27,7 +27,7 @@
 | `X-Priority` | | `qa`(Q&A, 사용자가 기다림) / `batch`(영상 전사·미리 합성). 기본 `batch` |
 
 - GPU 한 장에서 추론은 한 번에 하나씩 돕니다. **`qa`는 항상 `batch`보다 먼저** 처리합니다. 이미 시작한 `batch` 추론은 끝까지 갑니다.
-- `batch` 대기가 상한을 넘으면 `429 BUSY` + `Retry-After`(초)로 거절합니다. `qa`는 거절하지 않습니다.
+- `batch` 대기가 상한을 넘으면 `429 BUSY` + `Retry-After`(초)로 거절합니다. STT의 `qa`는 거절하지 않습니다. TTS는 `qa` 대기도 `PP_TTS_QA_QUEUE_MAX`(기본 8건)로 제한하며 초과하면 같은 `429 BUSY`를 반환합니다. TTS `batch` 상한은 `PP_TTS_BATCH_QUEUE_MAX`(기본 32건)입니다.
 
 ### 오류 응답
 
@@ -41,11 +41,13 @@
 |---|---|---|:---:|
 | 400 | `INVALID_REQUEST` | 필드 누락·형식 오류 | X |
 | 401 | `UNAUTHORIZED` | 토큰 없음·틀림 | X |
-| 429 | `BUSY` | `batch` 대기열이 가득 참. `Retry-After` 헤더 | O |
+| 429 | `BUSY` | `batch` 또는 TTS `qa` 대기열이 가득 참. `Retry-After` 헤더 | O |
+| 499 | `REQUEST_CANCELLED` | TTS 호출 연결이 끊김. 이미 연결이 없으므로 주로 로그에서 관찰 | X |
+| 504 | `SYNTHESIS_TIMEOUT` | TTS 대기 또는 추론 제한 시간 초과 | 시작 전 O / 시작 후 X |
 | 503 | `MODEL_NOT_READY` | 모델 적재·예열 중. `Retry-After` 헤더 / 적재 실패 | O / X |
 | 500 | `INTERNAL_ERROR` | 추론 실패 | O |
 
-- `MODEL_NOT_READY`는 두 경우가 있습니다. 모델을 불러오는 중이면 `retryable: true`와 `Retry-After`(초)가 옵니다. 모델 적재에 실패했으면 프로세스를 다시 띄워야 풀리므로 `retryable: false`이고 `Retry-After`가 없습니다. 원인은 `/health/ready`의 `reason: model_load_failed`와 `error`에 있습니다.
+- `MODEL_NOT_READY`는 두 경우가 있습니다. 모델을 불러오는 중이면 `retryable: true`와 `Retry-After`(초)가 옵니다. 준비에 실패했으면 설정을 고친 뒤 프로세스를 다시 띄워야 풀리므로 `retryable: false`이고 `Retry-After`가 없습니다. 원인은 `/health/ready`의 `reason`과 `error`에 있습니다. TTS는 `voice_bank_invalid`(목소리), `model_load_failed`(적재), `model_warmup_failed`(예열)를 구분합니다.
 
 기능별 오류는 각 절에 적습니다.
 
@@ -72,7 +74,8 @@
 ```
 
 - 준비 전에는 `ready: false`와 `reason`(`model_not_loaded` / `model_loading` / `model_load_failed`)이 옵니다.
-- pp-tts는 여기에 `voices`(목소리 수), `voice_styles`(목소리 × 말투 수), `voice_bank_version`이 더해집니다.
+- pp-tts는 여기에 `voices`(목소리 수), `voice_styles`(목소리 × 말투 수), `voice_bank_version`이 더해집니다. 모든 계열에서 참조 폴더·각 목소리의 실제 `neutral` 파일·계열별 참조 길이를 모델 적재 전에 검사합니다. 목소리가 없는 서버는 준비됨으로 응답하지 않습니다. 엔진을 직접 사용하는 코드의 첫 말투 대체 기능과 서버 준비 조건은 별개입니다.
+- TTS의 `queue`에는 `qa_limit`, `batch_limit`, 각 대기 수와 실행 여부가 포함됩니다.
 - `config_id`는 디코딩 설정 묶음의 이름입니다. 같은 `config_id`·`model_version`이면 같은 입력에 같은 결과가 나옵니다. 결과를 저장할 때 같이 기록하면 나중에 비교할 수 있습니다.
 
 ---
@@ -145,6 +148,10 @@ Q&A 질문 음성을 만듭니다. 목소리는 페르소나별로 미리 만든
 
 - **같은 `text`·`voice_id`·`style_id`·`seed`에 `X-Voice-Version`·`X-Config-Id`가 같으면 같은 음성**입니다. Spring은 이 값을 키로 저장해 재사용합니다([storage.md](storage.md) 질문 음성).
 - Q&A 화면에서 사용자가 기다리는 합성은 `X-Priority: qa`, 질문 풀 미리 합성은 `batch`로 보냅니다.
+- TTS 제한 시간은 대기와 추론을 합산합니다. `qa`는 `PP_TTS_SYNTHESIS_TIMEOUT_S`(기본 90초), `batch`는 `PP_TTS_BATCH_SYNTHESIS_TIMEOUT_S`(기본 600초)입니다. 대기 상한은 처리 보장이 아니며 처리 속도에 따라 대기 중에도 만료될 수 있습니다.
+- 시작 전에 취소·만료된 요청은 대기열에서 제거합니다. 시작 후 만료는 `504`와 `retryable: false`를 반환하며, 진행 중인 모델 추론이 끝날 때까지 실행 슬롯을 유지합니다. 이 결과는 버리므로 동일 요청을 자동 재시도하지 않습니다.
+- Core는 기본 QA 제한 시간보다 긴 HTTP 120초(전체 응답 대기 125초)를 사용합니다. TTS의 QA 설정을 늘리면 Core 제한 시간도 함께 조정해야 합니다. `429`·`504` 등 실패는 질문 음성의 `FAILED` 상태와 `TTS_HTTP_{상태}` 코드로 남고 자동 재합성하지 않습니다. 사용자가 상태를 확인한 뒤 명시적 `/question-audio/{audioId}/retry`로 다시 요청합니다.
+- 호스트 검증 도구 `pp-tts/scripts/verify_live.py`는 `uv sync`로 dev 의존성을 설치한 뒤 실행합니다. `--no-dev` GPU 이미지 안에서 실행하지 않습니다. 기본은 목록의 첫 목소리이며 `--voice-id`로 선택할 수 있습니다.
 
 **Errors**: `400 INVALID_REQUEST`(빈 글), `400 TEXT_TOO_LONG`(300자 초과), `404 VOICE_NOT_FOUND`, 공통 오류
 
