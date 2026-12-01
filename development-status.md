@@ -48,6 +48,8 @@ LLM 질문 판단은 `LiveQuestionAdapter`, 점수는 `LiveScoreAdapter` 경계�
 
 Core 결과는 로컬 시험이며, CI가 있는 다른 서비스의 결과와 실행 환경이 다르다. 모델 표식 제외와 조건부 건너뜀은 통과 개수에 포함하지 않는다. 위 개수는 코드 커버리지나 제품 완성도 백분율이 아니다.
 
+2026-11-30 P0 착수 시 Core `667c2ed`의 강제 재실행도 **116개 통과·42개 조건부 제외·실패 0**이었다. Client 실제 서비스 정상 흐름 자동화는 [Draft PR #40](https://github.com/Pitch-Pulse/pp-client/pull/40)에서 준비했지만 Chrome launch SIGABRT로 로그인 전에 중단됐다. OCR 워커의 일반 터미널 실행 착수와 실제 처리 성공을 구분하며, 전체 실제 E2E·장애 반복·제외 통합 시험 실행은 계속 미완료다. [착수 기록](next-steps.md#2026-11-30-p0-착수-기록)을 따른다.
+
 실제 샘플 리허설·저장·21초 탐색·SSE, OCR CPU 실제 추론, TTS 단독 합성은 앞 절의 실행 기록이다. 모델·원본 추출문·사용자 영상·환경 비밀값은 PR에 게시하지 않았다. Client [페이지 전용 캡처](https://github.com/Pitch-Pulse/pp-client/actions/runs/46330736380/artifacts/15338355337)는 API 계약 fixture 화면이며 실제 사용자 자료 화면으로 해석하지 않는다.
 
 ## 후순위

@@ -45,6 +45,13 @@ PR 머지, 자동 테스트 통과, 실제 모델 단독 실행, 서비스 전�
 
 **P0 종료 조건:** 정상 전체 흐름과 위 장애 시나리오의 실제 실행 기록이 있고, 발견한 기능 결함이 해당 레포에서 수정·회귀 검증됐으며, Core의 제외됐던 통합 시험 실행 결과와 남은 실패 원인이 정리되어 있다. API 대체 응답 브라우저 시험은 별도 회귀 시험으로 계속 유지한다.
 
+### 2026-11-30 P0 착수 기록
+
+- Core `667c2ed`에서 `./gradlew test --rerun-tasks --console=plain`을 실행해 116개 통과·42개 조건부 제외·실패 0을 재확인했다. 제외된 PostgreSQL 시험은 별도의 빈 테스트 DB 생성 후 실행해야 한다. 기존 서비스 DB를 시험 대상으로 쓰거나 볼륨을 초기화하지 않는다.
+- 에이전트의 OCR `init-db`는 PostgreSQL loopback `Operation not permitted`로 중단됐고 권한 상승 요청은 실행 정책에서 거절됐다. 사용자는 일반 터미널에서 초기화 후 워커를 실행했으며 Paddle 적재 경고까지 공유했다. 실제 문서 처리 완료는 아직 확인하지 않았다.
+- Client [#39](https://github.com/Pitch-Pulse/pp-client/issues/39)·[Draft PR #40](https://github.com/Pitch-Pulse/pp-client/pull/40)에 공개 합성 PDF 세 개·PPTX와 실제 서비스 정상 흐름 시나리오를 추가했다. build·lint·시나리오 발견 및 opt-in 없는 skip을 확인했다. 실제 실행은 Chrome 시작 직후 SIGABRT로 중단돼 로그인·업로드·모델 호출에 도달하지 못했다. 일반 터미널에서 실행을 이어가야 한다.
+- 이 Mac에는 PPTX 변환기 `soffice`가 없어 기본 정상 흐름은 세 종류의 PDF로 준비했다. PPTX 실제 추출·실패 복구, 문서 교체, 서비스 중단, 실패 질문만 TTS 재시도 등은 별도 실제 검증으로 남아 있다. 위 Draft는 실제 E2E 완료 근거가 아니다. 실행 명령과 증거 범위는 Client `docs/real-service-e2e.md`에 기록했다.
+
 ## 3. P1 — 부족한 구현과 실제 사용 품질 보완
 
 | 레포 | 구현·검증할 부분 | 완료 기준·연결 이슈 |
