@@ -61,6 +61,8 @@ def main():
         "PP_LIVE_DEVELOPMENT_LOGIN": "true", "PP_LIVE_SIGNING_KEY": signing, "PP_AUTH_TOKEN_SIGNING_KEY": access,
         # Local HTTP: the refresh/login cookies cannot be Secure. Google client ID/secret are entered by hand.
         "PP_AUTH_COOKIE_SECURE": "false",
+        # Production keeps sign-up closed by default; locally a first Google sign-in creates the user.
+        "PP_AUTH_SIGNUP_ENABLED": "true",
         "PP_AUTH_GOOGLE_REDIRECT_URI": "http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google",
         "PP_LIVE_INTERNAL_TOKEN": internal, "PP_LIVE_ALLOWED_ORIGIN": "http://127.0.0.1:5173",
         "PP_LIVE_STT_WS_URL": "ws://127.0.0.1:8001/ws/live",
