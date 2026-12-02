@@ -78,6 +78,7 @@ Access Token과 STT 입장권의 서명 키를 나눴습니다([Core #69](https:
 | `pp.auth.google.client-id` | `PP_AUTH_GOOGLE_CLIENT_ID` | 운영용 OAuth 클라이언트. 비어 있으면 Google 로그인 꺼짐 |
 | `pp.auth.google.client-secret` | `PP_AUTH_GOOGLE_CLIENT_SECRET` | 운영용 OAuth 클라이언트 |
 | `pp.auth.google.redirect-uri` | `PP_AUTH_GOOGLE_REDIRECT_URI` | `https://pitch-pulse.kr/api/v1/auth/login/oauth2/code/google`. 경로가 다르면 시작 실패 |
+| `pp.auth.signup-enabled` | `PP_AUTH_SIGNUP_ENABLED` | 기본 `false`(신규가입 닫힘). 닫혀 있으면 처음 보는 Google 계정은 `SIGNUP_CLOSED`. 로컬은 `true` |
 | `pp.auth.refresh-cleanup-interval` | (속성만) | `1h`. 만료·폐기 계열 정리 주기 |
 | `pp.live.allowed-origin` (기존) | `PP_LIVE_ALLOWED_ORIGIN` | `https://pitch-pulse.kr`. STT 입장권 origin, 로그인 후 리다이렉트 대상, 재발급·로그아웃 `Origin` 검사 |
 
@@ -93,6 +94,7 @@ Access Token과 STT 입장권의 서명 키를 나눴습니다([Core #69](https:
 | `LiveSecurityTest`, `OpenSecurityTest` | 체인별 401 본문, 내부 토큰 전용 경로, SSE 인증·헤더, 실시간 비활성 시 열린 경로 |
 | `AuthApiTest` | Refresh Token 쿠키 속성·해시 저장·회전·재사용 감지·로그아웃·Origin·만료·정리 |
 | `GoogleLoginTest`, `GoogleLoginSettingsTest` | 시작 리다이렉트·`returnTo`·취소·실패, 계정 연결 규칙(OIDC 사용자 모의), redirect URI 검증 |
+| `GoogleSignupClosedTest` | 신규가입이 닫혔을 때 새 계정 거부, 연결된 계정·미리 등록된 사용자 로그인 |
 | `DevelopmentLoginGuardTest` | 개발 로그인 프로필 제한 |
 | `ApiAuthorizationTest` | 권한 선언 누락, 역할별 401·403·404, `X-User-Id` 무시 |
 | `UserControllerTest` | 내 정보 조회 |
