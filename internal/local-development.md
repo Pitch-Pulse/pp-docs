@@ -55,6 +55,7 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 | 쿠키 `Secure` | 켬 | 끔 |
 | Google OAuth 클라이언트 | 운영용 | 로컬용 |
 | 개발 로그인 | 사용 불가(켜면 시작 실패) | `local` 프로필에서 사용 가능 |
+| 신규가입 (`PP_AUTH_SIGNUP_ENABLED`) | 닫힘(기본 `false`) | 열림(`true`) |
 
 1. Google Cloud Console에서 로컬용 OAuth 클라이언트(웹 애플리케이션)를 만들고 승인된 리디렉션 URI에 `http://127.0.0.1:5173/api/v1/auth/login/oauth2/code/google`을 등록한다. Google은 루프백 주소에 한해 `http`와 IP 주소를 허용한다.
 2. Audience가 External이면 `openid email profile`만 요청하는 현재 로그인은 Testing 상태에서도 테스트 사용자 등록 없이 사용할 수 있다. [Google Auth Platform 문서](https://support.google.com/cloud/answer/15549945?hl=ko#publishing-status)
@@ -67,6 +68,8 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
    # Access Token 서명 키. 32자 이상, PP_LIVE_SIGNING_KEY(STT 입장권 키)와 다른 값
    PP_AUTH_TOKEN_SIGNING_KEY=
    PP_AUTH_COOKIE_SECURE=false
+   # 처음 보는 Google 계정도 사용자로 만든다. 키가 없거나 false면 운영처럼 /login?error=SIGNUP_CLOSED
+   PP_AUTH_SIGNUP_ENABLED=true
    PP_LIVE_ALLOWED_ORIGIN=http://127.0.0.1:5173
    ```
 
@@ -86,13 +89,14 @@ Client의 `VITE_LIVE_DEV_LOGIN_ENABLED=true`는 로컬 개발 로그인 UI를 �
 | Google "액세스 차단됨" | 화면의 오류 코드를 확인한다. `org_internal`은 Google Cloud 프로젝트의 Audience가 Internal인데 조직 외 계정으로 로그인할 때 발생한다. Google Workspace 관리자의 앱 접근 제한도 확인한다. |
 | 로그인 후 `/login?error=OAUTH_FAILED` | `localhost`로 시작했는데 `127.0.0.1`로 돌아와 인가 요청 쿠키가 실리지 않음 |
 | 재발급 `403 ORIGIN_NOT_ALLOWED` | `localhost:5173`으로 열었거나 `PP_LIVE_ALLOWED_ORIGIN`이 Client 주소와 다름 |
+| 로그인 후 `/login?error=SIGNUP_CLOSED` | `PP_AUTH_SIGNUP_ENABLED`가 없거나 `false`라 처음 보는 Google 계정을 만들지 않음 |
 | 새로고침하면 로그인이 풀림 | `PP_AUTH_COOKIE_SECURE`가 켜져 있어 브라우저(Safari 등)가 HTTP에서 쿠키를 저장하지 않음 |
 
 Google 없이 시험할 때:
 
 - 개발 로그인: Core `PP_LIVE_DEVELOPMENT_LOGIN=true`와 `SPRING_PROFILES_ACTIVE=local`(다른 프로필이면 시작 실패), Client `VITE_LIVE_DEV_LOGIN_ENABLED=true`. 개발 로그인도 Refresh Token 쿠키를 설정하므로 재발급·로그아웃·여러 탭 동작을 Google 없이 확인할 수 있다. Google client ID가 비어 있으면 "Google로 로그인"은 `/login?error=OAUTH_FAILED`로 돌아온다.
 - 자동 테스트: Core 테스트는 Google을 호출하지 않고 OIDC 응답을 모의한다. Client 테스트는 API fixture를 쓴다.
-- `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만들고, `PP_AUTH_COOKIE_SECURE=false`와 로컬 `PP_AUTH_GOOGLE_REDIRECT_URI`를 채운다. pp-stt에는 입장권 키만 넣는다.
+- `tools/local-env.py`는 `PP_AUTH_TOKEN_SIGNING_KEY`를 `PP_LIVE_SIGNING_KEY`와 다른 값으로 pp-core `.env`에만 만들고, `PP_AUTH_COOKIE_SECURE=false`, `PP_AUTH_SIGNUP_ENABLED=true`, 로컬 `PP_AUTH_GOOGLE_REDIRECT_URI`를 채운다. 이미 있는 키는 덮어쓰지 않으므로 기존 `.env`에는 빠진 키만 더해진다. pp-stt에는 입장권 키만 넣는다.
 - 확인 기록(2026-11-30): 로컬 Core(PostgreSQL)와 Vite 개발 서버에서 개발 로그인 → `pp_refresh` 쿠키(HttpOnly, SameSite=Strict, Path=/api/v1/auth) → 새로고침 유지 → 프로젝트 생성 → 로그아웃 후 쿠키 삭제를 확인했다. Google 시작 리다이렉트(고정 redirect URI, `pp_login` SameSite=Lax)는 가짜 client ID로 확인했다.
 - 확인 기록(2026-11-30, 실제 Google 계정): 로컬용 OAuth 클라이언트로 `http://127.0.0.1:5173/login`에서 Google 로그인 → `auth_user_identities`에 `google` 계정 연결 → 콜백 쿠키 발급과 화면 복원 시 회전 → 새로고침 시 다시 회전 → 로그아웃 시 같은 계열 토큰 3개 모두 폐기를 DB로 확인했다. Core 로그 오류는 없었다.
 
