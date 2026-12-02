@@ -69,6 +69,7 @@ Google 계정으로 로그인합니다. 로그인은 pp-core가 Spring Security 
 | `OAUTH_FAILED` | state 불일치, 코드 교환 실패, ID Token 검증 실패, 로그인 시간 초과 |
 | `EMAIL_NOT_VERIFIED` | Google이 `email_verified=false`를 줌 |
 | `ACCOUNT_CONFLICT` | 같은 이메일의 사용자가 이미 다른 Google 계정과 연결됨 |
+| `SIGNUP_CLOSED` | 신규가입이 닫혀 있는데 연결된 계정도, 같은 이메일의 사용자도 없음 |
 
 Client는 `error` 값으로 보여 줄 메시지를 고르고, 쿼리를 주소창에서 지웁니다.
 
@@ -79,8 +80,11 @@ Client는 `error` 값으로 보여 줄 메시지를 고르고, 쿼리를 주소�
 3. 같은 이메일(소문자로 비교)의 사용자가 있으면:
    - 그 사용자에게 Google 연결이 없으면 연결합니다.
    - 이미 다른 Google 계정이 연결돼 있으면 `ACCOUNT_CONFLICT`입니다.
-4. 같은 이메일의 사용자도 없으면 새로 만듭니다. `email`은 Google 이메일, `displayName`은 `name` claim(없으면 이메일의 `@` 앞부분)입니다.
+4. 같은 이메일의 사용자도 없으면:
+   - 신규가입이 닫혀 있으면(`pp.auth.signup-enabled=false`, 기본값) 사용자를 만들지 않고 `SIGNUP_CLOSED`입니다. 쿠키도 설정하지 않습니다.
+   - 열려 있으면 새로 만듭니다. `email`은 Google 이메일, `displayName`은 `name` claim(없으면 이메일의 `@` 앞부분)입니다.
 
+- 신규가입이 닫혀 있어도 1·3번은 그대로입니다. 이미 연결된 계정은 로그인하고, 운영자가 `users`에 미리 넣어 둔 이메일의 사용자는 첫 로그인에서 연결됩니다.
 - 사용자는 이메일이 아니라 `(provider, subject)`로 식별합니다. 이메일은 바뀔 수 있습니다.
 - 이후 로그인에서는 이메일과 이름을 덮어쓰지 않습니다. 사용자가 바꾼 이름을 유지합니다.
 - 로그인했다고 프로젝트 권한이 생기지는 않습니다. 프로젝트 접근은 멤버십으로만 정해집니다([공통 규칙 4](../conventions.md#4-권한)).
