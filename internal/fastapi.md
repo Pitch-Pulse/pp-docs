@@ -92,24 +92,22 @@ Q&A 질문 음성을 만듭니다. 목소리는 페르소나별로 미리 만든
 
 ```json
 {
-  "voice_bank_version": "95286f44245c",
+  "voice_bank_version": "62b47439b530",
   "items": [
     {
       "voice_id": "persona_attack",
-      "description": "50대 남성, 낮고 단호함",
-      "styles": [
-        { "style_id": "neutral", "voice_version": "3f1a2b4c5d6e" },
-        { "style_id": "cold", "voice_version": "7c8d9e0f1a2b" }
-      ]
+      "description": "남성, 세게 몰아붙이는 말투",
+      "styles": [ { "style_id": "neutral", "voice_version": "332506e74e36" } ]
     },
-    { "voice_id": "persona_skeptic", "description": "40대 여성, 또렷함", "styles": [ { "style_id": "neutral", "voice_version": "..." }, { "style_id": "doubtful", "voice_version": "..." } ] },
-    { "voice_id": "persona_neutral", "description": "30대 남성, 부드러움", "styles": [ { "style_id": "neutral", "voice_version": "..." }, { "style_id": "warm", "voice_version": "..." } ] }
+    { "voice_id": "persona_neutral", "description": "남성, 차분하고 또렷한 진행자 말투", "styles": [ { "style_id": "neutral", "voice_version": "2c8b607bb1ca" } ] },
+    { "voice_id": "persona_skeptic", "description": "여성, 또렷하고 밝은 말투", "styles": [ { "style_id": "neutral", "voice_version": "7399b7480f2d" } ] }
   ]
 }
 ```
 
-- 지금 목소리는 페르소나 3명 × 말투 2개입니다. 모든 목소리에 `neutral`이 있습니다. 목소리가 성향에 묶여 있으므로, 페르소나를 정할 때 성향에 맞는 `voice_id`를 고릅니다.
-- `voice_version`은 (목소리, 말투)마다 기준 음성 + 기준 문장의 해시입니다. 기준 음성을 다시 만들면 바뀝니다. `voice_bank_version`은 전체 묶음의 해시입니다. (위 해시 값은 형식만 보여 줍니다.)
+- 위 값은 2026-12-06부터 쓰는 운영 은행입니다. 목소리 3개 × 말투 `neutral` 1개이고, 기준 음성은 녹음에서 잘랐습니다(만드는 법은 pp-tts README "목소리 은행"). 은행에 따라 말투가 더 있을 수 있지만 모든 목소리에 `neutral`은 있습니다.
+- 성향과 목소리의 연결은 pp-core가 정합니다. 압박 질문 `persona_attack`, 우호 질문 `persona_skeptic`, 그 밖(중립)은 `persona_neutral`이고, 은행에 없는 목소리면 기본 목소리로 합성합니다(pp-core #222).
+- `voice_version`은 (목소리, 말투)마다 기준 음성 + 기준 문장의 해시입니다. 기준 음성을 다시 만들면 바뀝니다. `voice_bank_version`은 전체 묶음의 해시입니다. 은행을 바꾸면 `voice_bank_version`과 바뀐 목소리의 `voice_version`이 달라집니다.
 
 ### 음성 합성 `초안`
 
@@ -121,7 +119,7 @@ Q&A 질문 음성을 만듭니다. 목소리는 페르소나별로 미리 만든
 {
   "text": "도입 후 상담 처리 시간이 얼마나 줄어드는지 근거가 있나요?",
   "voice_id": "persona_skeptic",
-  "style_id": "doubtful",
+  "style_id": "neutral",
   "seed": 0
 }
 ```
