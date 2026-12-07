@@ -1,5 +1,12 @@
 # 실시간 리허설 개발 현황
 
+## 2026-12-07 · 종료 리포트와 복구
+
+- 실제 Chrome에서 HTTPS → WSS → Whisper small CPU → Core/PostgreSQL → 원본 영상·비전 로그 → 종료 리포트 → 새 탭 재조회까지 연속 3회 통과했다. 확정 전사 13개, 발화 종료부터 final까지 p50 1,941ms·p95 3,528ms였다. 초기 시험에서 확정 추론 큐 포화를 관측했고, 개선 뒤 정상과 복구를 다시 실행했다. 발표자는 원본 저장 후 리포트를 생성하고 실패한 버전을 재시도할 수 있다. [리포트 UI](https://github.com/Pitch-Pulse/pp-client/pull/88) · [실제 서비스 시험·화면](https://github.com/Pitch-Pulse/pp-client/pull/92)
+- 로컬 프록시 재시작과 STT 교체 뒤 저장 지점부터 재개해 각각 같은 회차의 전사 3개·4개를 재조회했다. 별도로 두 세션을 열고 세 번째 입장 포화, 슬롯 해제, 125초 연결 유지와 재입장, 최종 Core CLOSED를 확인했다. [STT 운영 점검·원인별 지표](https://github.com/Pitch-Pulse/pp-stt/pull/56)
+- VAD는 합성 필러와 작은 목소리를 검출했다. 4초 악기음 중 앞 1.248초는 발화로 오검출했다. 사람이 표시한 촬영 자료를 기다리는 비전 정확도 시험과 원격 L4 실시간 검증은 별도 이슈에서 추적한다. [VAD 측정](https://github.com/Pitch-Pulse/pp-client/pull/90) · [사람 촬영 검증](https://github.com/Pitch-Pulse/pp-client/issues/16) · [L4 배포·검증](https://github.com/Pitch-Pulse/pp-stt/issues/13)
+
+
 기준일: 2026-11-30. 아래 구현은 각 저장소의 **main** 기준이다. 코드 PR 38건(Core 15·Client 13·STT 6·TTS 2·OCR 2)과 문서 PR 7건을 반영했고, main의 파일 트리가 검증한 최종 개발 브랜치와 일치함을 확인했다. 전체 사용자 흐름의 실제 E2E 검증은 남아 있다. 기능별 이슈·머지 기록은 [implementation-issues.md](implementation-issues.md), 이후 작업의 우선순위·완료 기준은 [next-steps.md](next-steps.md)를 따른다.
 
 현재 **실제 샘플 입력 → VAD → STT → Spring 전사 저장 → 종료 → 영상·비전 로그 저장 → MP4 변환·구간 탐색**을 native Chrome에서 확인했다. OCR 실제 CPU 추론과 TTS 실제 합성도 각각 확인했다. **세 문서 업로드 → OCR 워커 → 실제 LLM 초안 → 확정 질문 TTS**를 한 번에 잇는 전체 브라우저 검증은 아직 남아 있다.
