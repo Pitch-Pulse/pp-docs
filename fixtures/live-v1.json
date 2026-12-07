@@ -1,0 +1,106 @@
+{
+  "version": "live-v1/fixture-1",
+  "session_id": "00000000-0000-4000-8000-000000000041",
+  "start": {
+    "type": "start",
+    "protocol": "live-v1",
+    "ticket": "<fresh-ticket>"
+  },
+  "ready": {
+    "type": "ready",
+    "session_id": "00000000-0000-4000-8000-000000000041",
+    "sample_rate": 16000,
+    "next_chunk_sequence": 0,
+    "next_segment_sequence": 0,
+    "max_segment_ms": 60000,
+    "tags_supported": false
+  },
+  "segment_start": {
+    "type": "segment_start",
+    "segment_id": "speech-0",
+    "start_sample": 16000
+  },
+  "audio": {
+    "header_hex": "00000000803e000000000000",
+    "pcm16_value": 0,
+    "sample_count": 1600
+  },
+  "received": {
+    "type": "audio.received",
+    "chunk_sequence": 0
+  },
+  "partial": {
+    "type": "transcript.partial",
+    "sequence": 0,
+    "segment_id": "speech-0",
+    "text": "연"
+  },
+  "segment_end": {
+    "type": "segment_end",
+    "segment_id": "speech-0",
+    "end_sample": 17600
+  },
+  "final": {
+    "type": "transcript.final",
+    "event_id": "519bdbc3-b79e-5419-a9b9-e12be28a5f61",
+    "session_id": "00000000-0000-4000-8000-000000000041",
+    "epoch": 1,
+    "sequence": 0,
+    "segment_id": "speech-0",
+    "start_ms": 1000,
+    "end_ms": 1100,
+    "last_chunk_sequence": 0,
+    "result": {
+      "text": "연습",
+      "words": [
+        {
+          "word": "연습",
+          "start_ms": 1000,
+          "end_ms": 1100,
+          "prob": 0.9
+        }
+      ],
+      "segments": [],
+      "tags": [],
+      "tags_supported": false
+    }
+  },
+  "persisted": {
+    "type": "transcript.persisted",
+    "event_id": "519bdbc3-b79e-5419-a9b9-e12be28a5f61",
+    "sequence": 0,
+    "delivery": "stored"
+  },
+  "stop": {
+    "type": "stop",
+    "last_chunk_sequence": 0
+  },
+  "closed": {
+    "type": "speech.closed",
+    "event_id": "5507f275-3f5b-5713-93e5-f3eaa4f7a8b7",
+    "session_id": "00000000-0000-4000-8000-000000000041",
+    "epoch": 1,
+    "last_chunk_sequence": 0,
+    "last_segment_sequence": 0
+  },
+  "core_ack": {
+    "accepted": true,
+    "session_id": "00000000-0000-4000-8000-000000000041",
+    "last_transcript_sequence": 0,
+    "state": "CLOSED"
+  },
+  "reconnect": {
+    "next_chunk_sequence": 1,
+    "next_segment_sequence": 1
+  },
+  "cancel": {
+    "method": "POST",
+    "path": "/api/v1/live/sessions/00000000-0000-4000-8000-000000000041/cancel",
+    "state": "CANCELLED"
+  },
+  "error": {
+    "type": "error",
+    "code": "LIVE_FAILED",
+    "message": "live stream failed; check persisted transcript before retrying"
+  }
+}

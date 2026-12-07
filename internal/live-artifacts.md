@@ -70,3 +70,7 @@
 `GET /sessions/{id}/events`는 Bearer 헤더의 fetch SSE다. `event: snapshot`에 `{ session, score, questions, audio, assets }` 최신 상태를 보낸다. 변경 없는 내용은 중복 전송하지 않고 약 10초마다 heartbeat를 보낸다. 질문/음성/영상 세부 조회와 서명 URL은 기존 REST 경로를 사용한다.
 
 연결마다 최신 스냅샷부터 시작한다. 이벤트 ID는 내용 해시이며 영속 이벤트 커서를 뜻하지 않는다. 멤버 권한을 다시 확인하고 토큰 만료 이내 최대 45초 후 닫는다. 사용자당 2개, 프로세스 전체 32개로 제한하며 종료·끊김·앱 종료 시 자원을 정리한다. Client 패널은 같은 세션의 연결을 공유하고 실패 시 backoff로 재연결하는 동안 REST 조회를 사용한다. 토큰은 URL에 넣지 않는다.
+
+## 확정 음성 코칭
+
+Core는 연속 저장된 각 발화에 `live-speech-v1`을 적용한다. 10초 이상인 한 발화에서 분당 150어절을 넘으면 FAST_SPEECH, 같은 발화 안 두 단어 사이가 2초 이상이면 LONG_WORD_GAP이다. 같은 규칙의 다음 알림은 이전 종료 시각에서 30초 이상 지난 뒤 기록한다. 세션 score와 SSE의 speechAlerts에는 최근 연속 200개 발화의 알림 ID·규칙 버전·원본 구간이 있다. 리포트는 분석 대상 전체의 근거를 보존한다. [Core 구현과 테스트](https://github.com/Pitch-Pulse/pp-core/pull/229)
