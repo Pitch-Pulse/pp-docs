@@ -7,6 +7,7 @@
 기존 `/api/v1/projects/{project}/documents`, `/api/v1/documents/{id}/upload-complete`, `/text`를 사용한다. 세 문서가 모두 같은 프로젝트의 활성 버전이고 OCR이 성공했으며 본문이 비어 있지 않아야 한다.
 
 - `POST /projects/{project}/drafts`: `{ "requestId": "UUID", "documentIds": [1,2,3] }`, 202. PRESENTATION/RFP/PROPOSAL을 각각 하나 지정한다. 같은 requestId는 같은 입력에 멱등이며 자료 변경 시 새 requestId를 쓴다.
+- 경쟁사 자료는 위 3종과 함께 최대 5개까지 선택할 수 있다. 예를 들어 `documentIds: [1,2,3,4]`에서 4는 같은 프로젝트의 활성 경쟁사 자료다. 파일을 OCR한 자료와 본문으로 등록한 자료를 모두 쓸 수 있다. 본문 등록은 기존 문서 생성 경로에 `{"documentType":"COMPETITOR","title":"비교 메모","textContent":"지원 시간은 12시간입니다."}`를 보낸다. 교체할 때는 `replacesDocumentId`를 추가한다. 본문 자료는 `hasText=true`, `extractStatus=NONE`이다.
 - `GET /projects/{project}/drafts`, `GET /projects/{project}/drafts/{id}`: 초안 상태·문서 버전·질문 목록.
 - `POST /projects/{project}/drafts/{id}/retry`: 실패한 초안만 재시도.
 - `QUEUED → GENERATING → READY/FAILED`. 3종류의 본문과 버전을 스냅샷으로 보관한다. 문맥은 최대 90,000자이며 초과/미준비 자료를 조용히 생략하지 않는다.
@@ -23,6 +24,23 @@
 - 연속 저장된 `transcript.final`만 읽는다. 최소 10초 간격, 작업당 최대 최근 미반영 200구간/60,000자, 자동 실패 재시도 최대 3회. partial·PCM마다 호출하지 않는다. 빈 전사는 호출 없이 반영 지점을 전진한다.
 - `LiveQuestionAdapter`는 기존 LLM 클라이언트를 호출하는 얇은 경계다. 점수·리포트·고급 평가 알고리즘을 넣지 않는다. 실패하면 이전 질문을 보존하며 실패를 표시한다.
 - Core 세션이 CLOSED이며 throughSequence가 최종 연속 전사 순번과 같아야 확정한다. LLM 작업은 DB 트랜잭션 밖에서 수행한다.
+
+## 리허설 기록의 Q&A 복기
+
+세션을 조회할 수 있는 프로젝트 멤버가 `GET /sessions/{id}/questions?includeAnswers=true`를 요청하면 확정된 질문 세트(`FROZEN`)에 `answers`가 추가된다. 저장된 답변이 없으면 빈 배열이다. 질문이 확정되기 전이나 옵션을 생략한 일반 조회에서는 이 필드가 생략된다.
+
+다음은 같은 질문에 두 차례 답한 응답의 `answers` 예시다. 배열에는 최초 질문별로 저장된 답변이 차례대로 들어간다. `rootId`가 같은 차례는 같은 질문의 대화다. `prompt`는 그때 들은 질문, `transcript`는 답변 전사, `reason`은 판정 이유다.
+
+```json
+{
+  "answers": [
+    {"rootId":"Q-01","prompt":"장애에 어떻게 대응합니까?","transcript":"담당자가 장애를 모니터링합니다.","reason":"감시 방법을 설명했습니다.","status":"PARTIAL","followUp":false},
+    {"rootId":"Q-01","prompt":"대체 방법의 근거는 무엇입니까?","transcript":"대체 방법은 아직 없습니다.","reason":"대체 방안을 제시하지 않았습니다.","status":"UNANSWERED","followUp":true}
+  ]
+}
+```
+
+검증은 Core의 `LiveAnswerApiTest`에서 옵션 생략과 두 차례 답변의 복원을, Client의 `tests/workspace/connected.spec.ts`에서 회차를 다시 열었을 때의 대화를 확인한다.
 
 ## 질문 음성
 
