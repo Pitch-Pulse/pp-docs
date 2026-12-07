@@ -69,7 +69,7 @@ EvaluationTable (프로젝트별, 버전 있음)
 
 ---
 
-## 평가표 추출 요청 `초안`
+## 평가표 추출 요청 `구현`
 
 `POST /api/v1/projects/{projectId}/evaluation-tables`
 
@@ -90,7 +90,7 @@ EvaluationTable (프로젝트별, 버전 있음)
 
 **Errors**: `400 NOT_RFP_DOCUMENT`, `409 DOCUMENT_TEXT_NOT_READY`
 
-## 평가표 목록 `초안`
+## 평가표 목록 `구현`
 
 `GET /api/v1/projects/{projectId}/evaluation-tables`
 
@@ -102,7 +102,7 @@ EvaluationTable (프로젝트별, 버전 있음)
 { "items": [ { "id": 7, "version": 2, "status": "DRAFT", "...": "..." } ] }
 ```
 
-## 평가표 조회 `초안`
+## 평가표 조회 `구현`
 
 `GET /api/v1/evaluation-tables/{tableId}`
 
@@ -111,7 +111,7 @@ EvaluationTable (프로젝트별, 버전 있음)
 
 **Response** `200`: `EvaluationTable`
 
-## 평가 항목 수정 `초안`
+## 평가 항목 수정 `구현`
 
 `PATCH /api/v1/evaluation-tables/{tableId}/items/{itemId}`
 
@@ -127,6 +127,10 @@ EvaluationTable (프로젝트별, 버전 있음)
 
 **Errors**: `409 TABLE_ALREADY_CONFIRMED`
 
+같은 본문으로 생성 요청을 반복하면 진행 중인 초안을 돌려준다. 실패 후 재요청하면 같은 ID에서 재시도한다. 확정된 버전은 리포트의 입력 스냅샷에 보존한다.
+
+`POST /api/v1/evaluation-tables/{tableId}/elements/regenerate`는 편집 가능한 표의 선택된 항목 중 비어 있는 확인 요소를 생성한다. [구현 및 접근 권한 테스트](https://github.com/Pitch-Pulse/pp-core/pull/231)
+
 ## 평가 항목 추가 · 삭제 `초안`
 
 - `POST /api/v1/evaluation-tables/{tableId}/items` → `201 EvaluationItem`
@@ -140,7 +144,7 @@ EvaluationTable (프로젝트별, 버전 있음)
 
 수정·추가된 요소는 `userEdited: true`가 됩니다.
 
-## 평가표 확정 `초안`
+## 평가표 확정 `구현`
 
 `POST /api/v1/evaluation-tables/{tableId}/confirm`
 

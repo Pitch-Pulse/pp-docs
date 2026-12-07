@@ -90,3 +90,20 @@ STT는 입장권 검증 뒤 별도 내부 토큰으로 `GET /internal/v1/live/se
 DRAINING에서도 미확인 음성 꼬리 복구를 위해 새 입장권을 받을 수 있다. `last_chunk_limit`을 넘는 청크는 거부하며 종료 시 확정한 원본 범위를 늘리지 않는다. 취소된 세션의 새 이벤트에 대해 Core는 410/SESSION_CANCELLED를 반환한다. STT는 이를 명시적 취소 폐기로 기록하고 저장 성공으로 표시하지 않으며, 다른 세션의 입장을 막는 poison 이벤트로 남기지 않는다.
 
 Client는 WS final이나 수신 ACK만으로 미확인 PCM을 버리지 않는다. Core의 연속 저장을 확인한 앞부분만 지우고 나머지 꼬리를 원본 청크 번호·sample 위치로 재전송한다. 최종 저장된 세션의 전사는 [질문·측정·자산 계약](live-artifacts.md)과 함께 조회한다.
+
+## 공유 예제와 연결 예산
+
+[fixture-1](../fixtures/live-v1.json)은 원본 1000~1100ms 한 구간을 고정한다. audio는 12바이트 헤더 뒤에 16비트 PCM 값을 sample_count번 반복한다. 예시 전사 문구는 전송 계약을 검증하는 고정 응답이다. 모델 정확도 시험에는 실제 음성 입력을 사용한다.
+
+| 흐름 | 클라이언트 요청과 관찰할 응답 |
+| --- | --- |
+| 정상 | start → ready → segment_start → audio → audio.received → segment_end → transcript.final → stop → speech.closed. 부분 결과가 있으면 같은 sequence의 final로 교체한다. final과 closed는 WebSocket에서 delivery=pending이다. |
+| 저장 | STT는 fixture의 final과 closed를 내부 POST로 전달한다. Core는 영속화 뒤 ACK한다. 아직 소켓이 열려 있으면 transcript.persisted를 받을 수 있다. |
+| 일시정지 | Core pause와 소켓 `{"type":"pause"}` → `{"type":"paused"}`. Core resume와 `{"type":"resume"}` → `{"type":"resumed"}`. |
+| 취소 | fixture의 cancel 경로 호출 → CANCELLED. 브라우저가 소켓·트랙을 해제하고 Core는 뒤늦은 이벤트에 410을 반환한다. |
+| 끊김·재입장 | 저장 전 단절이면 새 ticket → start → ready의 두 커서에서 미확인 PCM을 재전송한다. 예제 구간 저장 뒤의 커서는 reconnect와 같다. |
+| 오류·연결 확인 | 승인 실패는 UNAUTHORIZED, 스트림 처리 실패는 fixture의 error. `{"type":"ping"}`에는 `{"type":"pong"}`이 온다. |
+
+브라우저의 ready 대기는 10초, 종료 대기는 90초, 미확인 PCM 상한은 2MiB, 소켓 송신 대기 상한은 256KiB다. STT는 부분 추론을 최대 2초마다 시도한다. 초기 검증 목표는 ready 10초 이내와 stop 90초 이내이며 실제 모델과 네트워크 지연은 환경별로 기록한다. 엔진 단독 추론과 Core 저장 완료는 별도 측정한다.
+
+같은 fixture로 Client의 pcmPacket 헤더와 실제 STT AudioBuffer의 종료 sample을 대조하고, Core 내부 이벤트에 final과 closed를 차례로 보낼 때 fixture의 세션 ID를 시험 세션으로 치환한다. [Client 전송](https://github.com/Pitch-Pulse/pp-client/issues/13) · [STT 수신](https://github.com/Pitch-Pulse/pp-stt/pull/55) · [Core 저장](https://github.com/Pitch-Pulse/pp-core/issues/36)

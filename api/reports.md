@@ -4,6 +4,12 @@
 
 관련 엔티티: `Report`, `ReportMetric`, `ChecklistResult`, `TranscriptSegment`, `AnalysisEvent` (pp-core `domain/report`)
 
+## 실시간 회차에서 구현된 경로
+
+CLOSED 회차에서 발표자가 `POST /api/v1/rehearsals/{id}/reports`에 `{"version":1}`을 보내면 HTTP 202와 리포트 ID를 받는다. 같은 입력 버전은 중복 생성을 막는다. 확정 평가표·전사·원본 로그·음향 집계를 스냅샷으로 보관한다. Core가 비전·음성·체크리스트를 처리하며 실시간 분석 단계는 QUEUED → MEASURING → INTERPRETING → COMPLETED 또는 FAILED다. 실패본은 `POST /api/v1/reports/{id}/retry`로 재시도한다.
+
+멤버는 회차의 리포트 목록과 `/api/v1/reports/{id}` 상세, 하위 `/transcript`, `/timeline`, `/events`를 조회한다. 상세에는 analyses, metrics, checklist, inputSnapshot이 있다. overallScore와 개별 지표는 측정 자료에 따라 null이 될 수 있다. 시간은 원본 밀리초다. 아래 배치 분석 초안과 구분해 적용한다. [Core 구현](https://github.com/Pitch-Pulse/pp-core/pull/227)
+
 ## 진행 단계 (`stage`)
 
 ```

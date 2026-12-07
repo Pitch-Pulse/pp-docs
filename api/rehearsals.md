@@ -132,31 +132,10 @@
 
 ---
 
-## 실시간 리허설 `보류`
+## 실시간 리허설 · FR-04
 
-FR-04 채택 시 사용합니다. 자세한 흐름은 `pp-core/docs/architecture-communication.md` 4.4, 5.5를 봅니다.
+프로젝트의 발표자가 `POST /api/v1/live/projects/{projectId}/sessions`에 녹화 동의를 보내 회차를 만든다. 시작과 입장권 발급은 세션 ID를 사용한다. 브라우저는 발급된 wsUrl에 연결하고 첫 JSON 프레임에 입장권을 담는다. 일시정지 중에도 원본 시간축은 계속된다.
 
-### 실시간 세션 시작
+종료 시 STT와 Core에 동일한 마지막 청크 번호를 보내고, Core가 연속 저장을 확인한 뒤 CLOSED가 된다. 영상과 비전 로그는 각각 업로드를 확인한다. 세션 조회의 reportId는 가장 최근 완료한 실시간 분석 리포트 ID이며 완료본이 없으면 null이다.
 
-`POST /api/v1/rehearsals/{rehearsalId}/live-session`
-
-- 리허설은 `sourceType: LIVE`로 먼저 생성합니다(`video` 생략).
-
-**Response** `201`
-
-```json
-{
-  "wsUrl": "wss://ai.example.com/ws/live",
-  "ticket": "eyJ...",
-  "ticketExpiresAt": "2026-11-25T03:01:00Z",
-  "thresholds": { "speechRateMax": 380, "silenceMaxMs": 3000 }
-}
-```
-
-`ticket`은 60초만 유효합니다. React가 `wss://.../ws/live?ticket={ticket}`으로 FastAPI에 직접 연결합니다.
-
-### 실시간 세션 종료
-
-`POST /api/v1/rehearsals/{rehearsalId}/live-session/end`
-
-**Response** `200`: `Rehearsal` + 녹화 영상·특징 파일 업로드 URL. 녹화·특징 파일을 해당 저장소로 전송합니다.
+[메시지 순서와 공통 fixture](../internal/live-protocol.md) · [저장·조회 계약](../internal/live-artifacts.md) · [리포트](reports.md)
