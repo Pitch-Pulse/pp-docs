@@ -10,6 +10,8 @@ CLOSED 회차에서 발표자가 `POST /api/v1/rehearsals/{id}/reports`에 `{"ve
 
 멤버는 회차의 리포트 목록과 `/api/v1/reports/{id}` 상세, 하위 `/transcript`, `/timeline`, `/events`를 조회한다. 상세에는 analyses, metrics, checklist, inputSnapshot이 있다. overallScore와 개별 지표는 측정 자료에 따라 null이 될 수 있다. 시간은 원본 밀리초다. 아래 배치 분석 초안과 구분해 적용한다. [Core 구현](https://github.com/Pitch-Pulse/pp-core/pull/227)
 
+영역 점수(비언어·음성·언어)의 JSON 형식, 측정 기준, 시각 기준은 [report-scores.md](report-scores.md)를 따른다.
+
 ## 진행 단계 (`stage`)
 
 ```
