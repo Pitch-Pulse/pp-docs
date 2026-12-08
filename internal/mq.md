@@ -173,7 +173,7 @@ pp-core `global/outbox`, `global/inbox`에 공통으로 구현되어 있습니�
 | `project_id` | O | |
 | `document_id` | O | |
 | `document_version` | O | 정수 |
-| `document_kind` | O | `RFP` / `PROPOSAL` / `PRESENTATION` (Spring `DocumentType`과 같은 값) |
+| `document_kind` | O | `RFP` / `PROPOSAL` / `PRESENTATION` / `COMPETITOR` (Spring `DocumentType`과 같은 값) |
 | `source` | O | S3 객체 참조 (키, 버전, SHA-256, 크기) |
 | `media_type` | O | `application/pdf` / pptx MIME |
 | `engine` | | `structure` / `vl` / `hybrid` |
@@ -188,7 +188,7 @@ pp-core `global/outbox`, `global/inbox`에 공통으로 구현되어 있습니�
 Spring 생산 `구현` (pp-core `OcrRequester`):
 
 - 업로드 완료(`upload-complete`) 트랜잭션에서 `document_extractions`(`QUEUED`)와 요청 Outbox를 함께 저장합니다.
-- 대상은 RFP·제안서·발표자료 파일입니다. 경쟁사 자료와 글 직접 입력은 요청하지 않습니다.
+- 대상은 RFP·제안서·발표자료·경쟁사 자료 파일입니다([Core #235](https://github.com/Pitch-Pulse/pp-core/pull/235)). 글 직접 입력은 파일이 없어 요청하지 않습니다.
 - 업로드 완료를 다시 호출해도 새 `job_id`를 만들지 않습니다. 재업로드(새 버전)는 새 문서·새 `job_id`입니다.
 - pp-core 테스트는 이 스키마 파일을 `src/test/resources/contracts/`에 복사해 Spring이 만든 메시지를 검증합니다. 스키마를 바꾸면 그 사본도 같이 바꿉니다.
 
