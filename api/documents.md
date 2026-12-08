@@ -1,6 +1,6 @@
 # 자료
 
-RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트에 등록합니다. 파일은 서명 URL로 S3에 직접 올리고([공통 규칙 7](../conventions.md#7-파일-업로드)), RFP·제안서·발표자료는 업로드가 확인되면 pp-ocr이 글자를 뽑습니다([internal/mq.md](../internal/mq.md#2-ocr-구현)).
+RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트에 등록합니다. 파일은 서명 URL로 S3에 직접 올리고([공통 규칙 7](../conventions.md#7-파일-업로드)), RFP·제안서·발표자료·경쟁사 자료 파일은 업로드가 확인되면 pp-ocr이 글자를 뽑습니다([internal/mq.md](../internal/mq.md#2-ocr-구현)).
 
 관련 코드: pp-core `domain/project` (`ProjectDocument`, `DocumentExtraction`, `DocumentPage`, `DocumentService`, `DocumentController`)
 
@@ -56,9 +56,10 @@ RFP(제안요청서), 제안서, 발표자료, 경쟁사 자료를 프로젝트�
 | `replacesDocumentId` | 이 자료가 교체한 이전 자료 ID |
 | `downloadUrl` | 단건 조회에서 파일이 있을 때만 포함 |
 
-- OCR 대상은 RFP·제안서·발표자료 파일입니다. 경쟁사 자료와 글 직접 입력은 `extractStatus: NONE`입니다.
+- OCR 대상은 RFP·제안서·발표자료·경쟁사 자료 파일입니다(경쟁사 파일은 [Core #235](https://github.com/Pitch-Pulse/pp-core/pull/235)부터). 글 직접 입력은 `extractStatus: NONE`입니다.
 - pp-ocr은 진행 중 상태를 보내지 않아서, 결과가 올 때까지 `QUEUED`입니다(`RUNNING`은 없음).
 - 경쟁사 자료는 여러 개를 동시에 둘 수 있고, 나머지 종류는 프로젝트당 활성 자료가 하나입니다.
+- 제안서나 경쟁사 자료가 본문을 얻으면 리허설 전 경쟁사 비교가 자동으로 대기열에 들어갑니다([competitor-comparison.md](competitor-comparison.md)).
 
 ---
 
