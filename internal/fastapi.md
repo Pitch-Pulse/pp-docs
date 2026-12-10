@@ -167,6 +167,9 @@ Q&A 답변 같은 짧은 음성과 리허설 영상의 긴 음성을 **같은 �
 
 `POST /internal/v1/stt` (`multipart/form-data`)
 
+배치(`X-Priority: batch`) WAV 길이 기본값은 5,400초(`PP_STT_BATCH_MAX_AUDIO_S`)이고, QA 길이는 180초(`PP_STT_QA_MAX_AUDIO_S`)입니다. 멀티파트 본문 기본 한도는 180MB(180,000,000바이트, `PP_STT_MAX_UPLOAD_MB`)이며, 90분 16kHz 모노 16비트 PCM 데이터는 172,800,000바이트입니다. 적용되는 길이 또는 본문 한도를 넘으면 `400 AUDIO_TOO_LONG`을 반환합니다.
+
+
 | 파트 | 필수 | 설명 |
 |---|:---:|---|
 | `audio` | O | WAV(`audio/wav`), **16kHz · 모노 · 16bit PCM**. 다른 형식은 부르는 쪽이 변환합니다 |

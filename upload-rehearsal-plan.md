@@ -20,7 +20,7 @@
 | `POST /api/v1/rehearsals/{rehearsalId}/transcription` | 해당 영상의 발표자가 저장 완료된 영상을 요청하면 `202`. 진행 중이거나 완료된 작업에는 기존 상태를 반환한다. 재시도 가능한 실패는 같은 경로로 다시 요청한다. |
 | `GET /api/v1/rehearsals/{rehearsalId}/transcription` | 프로젝트 멤버에게 `200`과 `state`, `canStart`, `retryable`, `errorCode`, `originalText`, `segments`, `cleanedText`를 반환한다. 시작 전 상태는 `NOT_STARTED`다. |
 
-`segments`는 `startMs`, `endMs`, `text` 배열이다. 정리본 전에는 `cleanedText`가 `null`이다. 준비되지 않은 영상의 전사 요청은 `409 VIDEO_NOT_READY`로 응답한다. 전사 지원 범위는 재생 시간 30분 이하와 문장 정리 입력 40,000자 이하이다. 글자 수 제한을 넘은 경우에도 STT에서 얻은 원본은 조회할 수 있다.
+`segments`는 `startMs`, `endMs`, `text` 배열이다. 정리본 전에는 `cleanedText`가 `null`이다. 준비되지 않은 영상의 전사 요청은 `409 VIDEO_NOT_READY`로 응답한다. 영상의 재생 시간이 5,400,000ms(1시간 30분) 이하면 전사를 접수한다. 길이를 알 수 없거나 한도를 넘으면 `422 VIDEO_TOO_LONG`으로 응답한다. 문장 정리 입력은 40,000자까지 받으며, 이를 넘겨도 STT 원본과 시각 구간은 조회할 수 있다.
 
 ## 실행과 복구
 
@@ -32,6 +32,7 @@
 
 ## 검증 기준
 
+- 경계 검증 v1(요구사항 [pp-core #383](https://github.com/Pitch-Pulse/pp-core/issues/383)). 영상 등록은 5,368,709,120바이트까지 허용하며 1바이트를 더하면 `413 VIDEO_TOO_LARGE`를 반환한다. 저장된 영상의 전사 요청은 5,400,000ms까지 접수하고 1ms를 더하면 `422 VIDEO_TOO_LONG`을 반환한다.
 - 저장 전 요청, 발표자가 아닌 사용자의 시작, 다른 프로젝트의 조회를 거절한다.
 - 같은 영상에서 중복 시작 요청은 같은 작업으로 처리한다.
 - LLM 입력에 STT 전체 전사가 담기고 시도당 요청이 한 번 실행된다.
