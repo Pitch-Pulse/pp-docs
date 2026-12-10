@@ -13,7 +13,7 @@
   "title": "3차 리허설",
   "filename": "rehearsal3.mp4",
   "contentType": "video/mp4",
-  "sizeBytes": 24351876,
+  "sizeBytes": 5368709120,
   "consent": true
 }
 ```
@@ -23,7 +23,7 @@
 | `title` | 필수, 앞뒤 공백 제거 후 최대 200자 |
 | `filename` | 필수, 최대 255자 |
 | `contentType` | `video/mp4` 또는 `video/webm` |
-| `sizeBytes` | 실제 파일 크기. 기본 상한 50 MiB (`PP_REHEARSAL_VIDEO_MAX_BYTES`) |
+| `sizeBytes` | 실제 파일 크기. 기본 상한 5 GiB(5,368,709,120바이트), 경계값 포함 (`PP_REHEARSAL_VIDEO_MAX_BYTES`) |
 | `consent` | 영상 저장 동의, `true` 필수 |
 
 `201` 응답에는 리허설 ID와 아래 영상 기록 필드가 있으며 `uploadStatus`는 `PENDING`, `durationMs`는 `null`입니다. 등록 실패 시 동의 누락은 `400 CONSENT_REQUIRED`, 용량 초과는 `413 VIDEO_TOO_LARGE`, 지원하지 않는 형식은 `415 UNSUPPORTED_VIDEO_TYPE`을 반환합니다.
@@ -40,8 +40,8 @@
   "title": "3차 리허설",
   "filename": "rehearsal3.mp4",
   "contentType": "video/mp4",
-  "sizeBytes": 24351876,
-  "durationMs": 612000,
+  "sizeBytes": 5368709120,
+  "durationMs": 5400000,
   "uploadStatus": "READY"
 }
 ```
@@ -72,7 +72,7 @@
     "originalFilename": "rehearsal3.mp4",
     "contentType": "video/mp4",
     "fileSizeBytes": 524288000,
-    "durationMs": 612000
+    "durationMs": 5400000
   },
   "visionFeaturesUploaded": true,
   "latestReport": { "id": 123, "version": 1, "stage": "COMPLETED", "overallScore": 82.0 },
